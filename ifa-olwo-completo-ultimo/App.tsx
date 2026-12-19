@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { OpeleState, SeedState, OduInfo, AIInterpretation, LoadingState, ClientData, ConsultationRecord, SelectionMap, Language, DivinationMethod, CowrieState, UserProfile } from './types';
 import OpeleSeed from './components/OpeleSeed';
@@ -12,53 +11,56 @@ import ClientRegistration from './components/ClientRegistration';
 import { PrintLayout } from './components/PrintLayout';
 import ConsultationHistory from './components/ConsultationHistory';
 import SettingsModal from './components/SettingsModal';
-import YorubaCalendarWidget from './components/YorubaCalendarWidget'; 
-import SacredTextLibrary from './components/SacredTextLibrary'; 
+import YorubaCalendarWidget from './components/YorubaCalendarWidget';
+import SacredTextLibrary from './components/SacredTextLibrary';
 import AkoseLibrary from './components/AkoseLibrary';
-import OogunHub from './components/OogunHub'; 
+import OogunHub from './components/OogunHub';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
 import StudyMode from './components/StudyMode';
 import ManualView from './components/ManualView';
 import DreamJournal from './components/DreamJournal';
 import FaceReading from './components/FaceReading';
 import GeoHerbManager from './components/GeoHerbManager';
-import LineageTree from './components/LineageTree'; 
-import OduMandala from './components/OduMandala'; 
-import Igbadu from './components/Igbadu'; 
+import LineageTree from './components/LineageTree';
+import OduMandala from './components/OduMandala';
+import Igbadu from './components/Igbadu';
 import IleIfeCompass from './components/IleIfeCompass';
-import IbaDigital from './components/IbaDigital'; 
-import FeedbackFooter from './components/FeedbackFooter'; 
+import IbaDigital from './components/IbaDigital';
+import FeedbackFooter from './components/FeedbackFooter';
 import InventoryHub from './components/InventoryHub';
 import SoundHub from './components/SoundHub';
 import AjogunDiagnosis from './components/AjogunDiagnosis';
 import { AssentamentoGuideView } from './components/AssentamentoGuide';
-import HerbIdentifier from './components/HerbIdentifier'; 
-import OracleHub from './components/OracleHub'; 
-import EboSimulator from './components/EboSimulator'; 
+import HerbIdentifier from './components/HerbIdentifier';
+import OracleHub from './components/OracleHub';
+import EboSimulator from './components/EboSimulator';
 import InstallButton from './components/InstallButton';
-import Amutorunwa from './components/Amutorunwa'; 
-import InteractiveEbori from './components/InteractiveEbori'; 
-import YorubaDictionary from './components/YorubaDictionary'; 
-import SangoWheel from './components/SangoWheel'; 
-import ReverseOdu from './components/ReverseOdu'; 
-import EsotericHub from './components/EsotericHub'; 
-import DoorGuardian from './components/DoorGuardian'; 
-import VoiceCommander from './components/VoiceCommander'; 
-import TreatiseView from './components/TreatiseView'; 
-import MojubaMode from './components/MojubaMode'; 
-import OduConstellation from './components/OduConstellation'; 
-import EboDelivery from './components/EboDelivery'; 
+import Amutorunwa from './components/Amutorunwa';
+import InteractiveEbori from './components/InteractiveEbori';
+import YorubaDictionary from './components/YorubaDictionary';
+import SangoWheel from './components/SangoWheel';
+import ReverseOdu from './components/ReverseOdu';
+import EsotericHub from './components/EsotericHub';
+import DoorGuardian from './components/DoorGuardian';
+import VoiceCommander from './components/VoiceCommander';
+import TreatiseView from './components/TreatiseView';
+import MojubaMode from './components/MojubaMode';
+import OduConstellation from './components/OduConstellation';
+import EboDelivery from './components/EboDelivery';
 import StoryMode from './components/StoryMode';
-import SubscriptionModal from './components/SubscriptionModal'; 
+import SubscriptionModal from './components/SubscriptionModal';
 import LegalModal from './components/LegalModal';
 import AmbiencePlayer from './components/AmbiencePlayer';
 import AgendaManager from './components/AgendaManager';
 import LockScreen from './components/LockScreen';
 import OduLibraryTable from './components/OduLibraryTable';
+import LoginModal from './components/LoginModal';
+import Store from './components/Store';
 
 import { getTranslation } from './utils/i18n';
 import { checkDomainLock } from './utils/security';
-import { Feather, Loader2, Users, History, GraduationCap, X, Check, Settings, Globe, Camera, Book, Shuffle, FileText, FlaskConical, BarChart3, Package, Music, Hammer, Leaf, CircleDot, Move, GripHorizontal, Baby, UserCheck, ArrowLeft, Database, Sparkles, Mic, Scale, BookOpen, PenTool, Gamepad2, Stars, ShoppingBag, Crown, Moon, MapPin, Truck, GitBranch, LayoutGrid, Search, Sun, Sunset, CloudMoon, Quote, CalendarDays, Lock, Stethoscope, Zap } from 'lucide-react';
+import { signInWithGoogle, signInWithEmail, registerWithEmail, signOutUser, onAuthStateChange, setUserRole, clearUserRole, isAdmin, canAccessBabalawoFeatures, canAccessStudentFeatures, AppUser, getErrorMessage } from './services/authService';
+import { Feather, Loader2, Users, History, GraduationCap, X, Check, Settings, Globe, Camera, Book, Shuffle, FileText, FlaskConical, BarChart3, Package, Music, Hammer, Leaf, CircleDot, Move, GripHorizontal, Baby, UserCheck, ArrowLeft, Database, Sparkles, Mic, Scale, BookOpen, PenTool, Gamepad2, Stars, ShoppingBag, Crown, Moon, MapPin, Truck, GitBranch, LayoutGrid, Search, Sun, Sunset, CloudMoon, Quote, CalendarDays, Lock, Stethoscope, LogOut, LogIn, UserPlus, CreditCard, RefreshCw } from 'lucide-react';
 
 const INITIAL_OPELE: OpeleState = {
   rightLeg: ['closed', 'closed', 'closed', 'closed'],
@@ -75,7 +77,7 @@ const PROVERBS = [
     { yo: "Aje ke lana, omo ku loni.", pt: "A bruxa gritou ontem, a criança morreu hoje (Cuidado com coincidências)." }
 ];
 
-type AppView = 'home' | 'history' | 'register' | 'input' | 'result' | 'print' | 'prayers' | 'manual' | 'oogun' | 'analytics' | 'inventory_hub' | 'sound_hub' | 'study' | 'dream_journal' | 'face_reading' | 'geo_herbs' | 'lineage_tree' | 'igbadu' | 'oracle_hub' | 'ajogun' | 'assentamentos' | 'herb_id' | 'ebo_sim' | 'mandala' | 'amutorunwa' | 'ebori' | 'dictionary' | 'sango_wheel' | 'reverse_odu' | 'esoteric_hub' | 'door_guardian' | 'voice_commander' | 'treatise' | 'story_mode' | 'mojuba' | 'constellation' | 'delivery' | 'agenda' | 'verse_builder' | 'odu_library';
+type AppView = 'home' | 'history' | 'register' | 'input' | 'result' | 'print' | 'prayers' | 'manual' | 'oogun' | 'analytics' | 'inventory_hub' | 'sound_hub' | 'study' | 'dream_journal' | 'face_reading' | 'geo_herbs' | 'lineage_tree' | 'igbadu' | 'oracle_hub' | 'ajogun' | 'assentamentos' | 'herb_id' | 'ebo_sim' | 'mandala' | 'amutorunwa' | 'ebori' | 'dictionary' | 'sango_wheel' | 'reverse_odu' | 'esoteric_hub' | 'door_guardian' | 'voice_commander' | 'treatise' | 'story_mode' | 'mojuba' | 'constellation' | 'delivery' | 'agenda' | 'verse_builder' | 'odu_library' | 'login' | 'store';
 
 function App() {
   const [isLocked, setIsLocked] = useState(false);
@@ -94,13 +96,19 @@ function App() {
   const [studySelection, setStudySelection] = useState({ right: 'Ogbe', left: 'Ogbe' });
   const [showOpeningRitual, setShowOpeningRitual] = useState(false);
   const [showClosingRitual, setShowClosingRitual] = useState(false);
-  const [chatInitialQuery, setChatInitialQuery] = useState(""); 
-  
+  const [chatInitialQuery, setChatInitialQuery] = useState("");
+
   const [homeSearch, setHomeSearch] = useState('');
   const [dailyWisdom, setDailyWisdom] = useState(PROVERBS[0]);
   const [legalModalType, setLegalModalType] = useState<'terms' | 'privacy' | null>(null);
 
-  const [user, setUser] = useState<UserProfile>({
+  // Autenticação
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [authInitialized, setAuthInitialized] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showStore, setShowStore] = useState(false);
+
+  const [userProfile, setUserProfile] = useState<UserProfile>({
       uid: 'guest',
       email: '',
       plan: 'free',
@@ -121,7 +129,7 @@ function App() {
   useEffect(() => {
     let touchStartX = 0;
     let touchStartY = 0;
-    
+
     const handleTouchStart = (e: TouchEvent) => {
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
@@ -130,7 +138,7 @@ function App() {
     const handleTouchEnd = (e: TouchEvent) => {
         const touchEndX = e.changedTouches[0].clientX;
         const touchEndY = e.changedTouches[0].clientY;
-        
+
         const deltaX = touchEndX - touchStartX;
         const deltaY = touchEndY - touchStartY;
 
@@ -154,11 +162,44 @@ function App() {
     };
   }, []);
 
+  // Inicializar autenticação Firebase
+  useEffect(() => {
+    const unsubscribe = onAuthStateChange((firebaseUser) => {
+      setUser(firebaseUser);
+      if (firebaseUser) {
+        // Sincronizar com perfil local
+        setUserProfile({
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          plan: firebaseUser.plan,
+          role: firebaseUser.role,
+          name: firebaseUser.name,
+        });
+      } else {
+        setUserProfile({
+          uid: 'guest',
+          email: '',
+          plan: 'free',
+          role: 'Visitante',
+          name: 'Visitante',
+        });
+      }
+      setAuthInitialized(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
   useEffect(() => {
     const allowed = checkDomainLock();
     if (!allowed) { setIsLocked(true); return; }
     setDailyWisdom(PROVERBS[0]);
   }, []);
+
+  // Verificar se o usuário está autenticado para features de Babalawo
+  const isAuthenticated = !!user;
+  const isBabalawo = user?.role === 'Babalawo';
+  const isStudent = user?.role === 'Estudante';
+  const canUseBabalawo = canAccessBabalawoFeatures(user);
 
   const incrementUsage = () => {
       const newCount = usageCount + 1;
@@ -168,6 +209,43 @@ function App() {
 
   const handleProFeature = (featureName: string, action: () => void) => { action(); };
   const handleSubscribe = () => { setShowPaywall(false); };
+
+  // --- LOGIN / LOGOUT ---
+  const handleLogin = async (provider: 'google' | 'email', email?: string, password?: string, name?: string) => {
+    try {
+      if (provider === 'google') {
+        await signInWithGoogle();
+      } else if (email && password) {
+        await signInWithEmail(email, password);
+      }
+      setShowLoginModal(false);
+    } catch (e: any) {
+      alert(getErrorMessage(e));
+    }
+  };
+
+  const handleRegister = async (email: string, password: string, name: string) => {
+    try {
+      await registerWithEmail(email, password, name);
+      setShowLoginModal(false);
+    } catch (e: any) {
+      alert(getErrorMessage(e));
+    }
+  };
+
+  const handleLogout = async () => {
+    await signOutUser();
+    clearUserRole();
+    setUser(null);
+    setUserProfile({
+      uid: 'guest',
+      email: '',
+      plan: 'free',
+      role: 'Visitante',
+      name: 'Visitante',
+    });
+    setView('home');
+  };
 
   // --- NAVEGAÇÃO PARA CHAT VIA BUSCA ---
   const handleConsultOracle = (query: string) => {
@@ -206,6 +284,13 @@ function App() {
       setDivinationMethod(method);
   };
 
+  // Verificar se o usuário pode interpretar (Visitante tem visualização limitada)
+  const canInterpret = () => {
+    // Visitante pode fazer 1 consulta de visualização (prévia)
+    // Estudante e Babalawo têm acesso pleno
+    return true;
+  };
+
   const renderBoard = () => {
       if (divinationMethod === 'merindilogun') {
           return (<div className="w-full flex justify-center py-4"><MerindilogunBoard cowries={cowries} onToggle={toggleCowrie} onAutoCast={autoCastCowries} /></div>);
@@ -230,7 +315,7 @@ function App() {
       );
   };
 
-  const handleRegister = (data: ClientData) => { setClient(data); setShowOpeningRitual(true); };
+  const handleRegisterClient = (data: ClientData) => { setClient(data); setShowOpeningRitual(true); };
   const onOpeningRitualComplete = () => { setShowOpeningRitual(false); setDivinationMethod(null); setView('input'); }
   const handleStudyStart = () => {
       setClient({ id: 'study', fullName: 'Estudo Individual', dateOfBirth: 'N/A', mothersName: 'N/A', address: 'N/A', consultationTime: new Date().toLocaleString(), profession: 'Estudante', maritalStatus: 'N/A', phone: 'N/A', email: 'N/A' });
@@ -238,11 +323,21 @@ function App() {
   };
 
   const handleInterpret = async (oduToInterpret = currentOdu) => {
+    // Visitante: apenas 1 visualização prévia, depois precisa logar
+    if (!isAuthenticated && userProfile.role === 'Visitante') {
+      const usedPreview = localStorage.getItem('ifa_visitor_preview_used');
+      if (usedPreview === 'true') {
+        setShowLoginModal(true);
+        return;
+      }
+      localStorage.setItem('ifa_visitor_preview_used', 'true');
+    }
+
     setLoading({ isLoading: true, message: t.interpreting });
     try {
       const result = await fetchInterpretation(oduToInterpret, language);
       setInterpretation(result);
-      incrementUsage(); 
+      incrementUsage();
       setView('result');
     } catch (e: any) {
         alert(`Erro na leitura. Verifique sua conexão. Detalhe: ${e.message}`);
@@ -250,7 +345,7 @@ function App() {
       setLoading({ isLoading: false });
     }
   };
-  
+
   const startNewSession = () => {
       setClient(null); setInterpretation(null); setOpele(INITIAL_OPELE); setCowries(INITIAL_COWRIES);
       setDivinationMethod(null); setShowQuickStudyModal(false); setActiveRecord(null); setView('register');
@@ -266,11 +361,28 @@ function App() {
       }
   }
 
-  const MenuBtn = ({ onClick, label, icon: Icon, colorClass, fullWidth = false, feature }: any) => {
+  const MenuBtn = ({ onClick, label, icon: Icon, colorClass, fullWidth = false, feature, requireAuth, requireRole }: any) => {
       if (homeSearch && !label.toLowerCase().includes(homeSearch.toLowerCase())) return null;
+
+      // Controle de acesso por role
+      if (requireRole === 'Babalawo' && !canUseBabalawo) return null;
+      if (requireRole === 'Estudante' && !canAccessStudentFeatures(user)) return null;
+      if (requireAuth && !isAuthenticated) return null;
+
       return (
-        <button 
-            onClick={() => { setHomeSearch(''); feature ? handleProFeature(feature, onClick) : onClick(); }} 
+        <button
+            onClick={() => {
+              if (requireAuth && !isAuthenticated) {
+                setShowLoginModal(true);
+                return;
+              }
+              if (requireRole === 'Babalawo' && !canUseBabalawo) {
+                alert("Este recurso é exclusivo para Babalawos aprovados. Faça login ou solicite aprovação.");
+                return;
+              }
+              setHomeSearch('');
+              feature ? handleProFeature(feature, onClick) : onClick();
+            }}
             className={`w-full ${fullWidth ? 'col-span-2' : ''} ${colorClass} border border-white/10 text-white font-bold text-sm uppercase rounded-lg shadow-lg flex items-center justify-center gap-3 py-4 px-4 hover:brightness-110 relative overflow-hidden group min-h-[60px] transition-all`}
         >
             <Icon size={20} className="shrink-0" /> <span className="text-center text-xs md:text-sm font-sans">{label}</span>
@@ -290,16 +402,28 @@ function App() {
                  </div>
              </div>
              <div className="flex gap-3">
-                 <button onClick={() => setShowSettings(true)} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded"><Settings size={20} /></button>
+                 {!isAuthenticated && (
+                   <button onClick={() => setShowLoginModal(true)} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded">
+                     <LogIn size={20} />
+                   </button>
+                 )}
+                 {isAuthenticated && (
+                   <button onClick={handleLogout} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded">
+                     <LogOut size={20} />
+                   </button>
+                 )}
+                 <button onClick={() => setShowSettings(true)} className={`text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded ${!isBabalawo ? 'opacity-50 cursor-not-allowed' : ''}`} title={!isBabalawo ? 'Configurações exclusivas para Babalawo' : 'Configurações'}>
+                   <Settings size={20} />
+                 </button>
                  <button onClick={() => setIsLangMenuOpen(!isLangMenuOpen)} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded text-xs font-bold">{language}</button>
              </div>
          </div>
 
          {/* Calendar Widget */}
          {!homeSearch && <YorubaCalendarWidget onOpenIgbadu={() => setView('igbadu')} />}
-         
+
          {!homeSearch && <IleIfeCompass />}
-         
+
          <div className="w-full max-w-md space-y-4 pb-20">
             {/* Search Bar */}
             <div className="relative mb-4">
@@ -311,7 +435,7 @@ function App() {
             {/* --- SEÇÃO 1: PRINCIPAL (CORE) --- */}
             <MenuBtn onClick={startNewSession} label="Atendimento ao Consulente" icon={Users} colorClass="bg-ifa-gold text-black" fullWidth />
             <div className="grid grid-cols-2 gap-3">
-                <MenuBtn onClick={handleStudyStart} label="Modo Estudo Individual" icon={GraduationCap} colorClass="bg-ifa-wood" />
+                <MenuBtn onClick={handleStudyStart} label="Modo Estudo Individual" icon={GraduationCap} colorClass="bg-ifa-wood" requireRole="Estudante" />
                 <MenuBtn onClick={() => setView('oracle_hub')} label="Oráculos Sagrados" icon={CircleDot} colorClass="bg-yellow-800/90" />
             </div>
 
@@ -341,10 +465,9 @@ function App() {
             <h3 className="text-xs font-bold text-ifa-neutral uppercase tracking-widest mt-6 mb-2 pl-1 border-l-4 border-red-500">Magia (Oogun)</h3>
             <div className="grid grid-cols-2 gap-3">
                 <MenuBtn onClick={() => setView('sango_wheel')} label="Roda de Xangô" icon={Scale} colorClass="bg-red-900/80" />
-                {/* ATUALIZADO: Akose para Oogun Hub com onConsultOracle */}
-                <MenuBtn onClick={() => setView('oogun')} label="ỌỌGÙN (MAGIAS)" icon={FlaskConical} colorClass="bg-emerald-900/80" />
+                <MenuBtn onClick={() => setView('oogun')} label="ỌỌGÙN (MAGIAS)" icon={FlaskConical} colorClass="bg-emerald-900/80" requireRole="Babalawo" />
                 <MenuBtn onClick={() => setView('herb_id')} label="ID Ewé (Ervas)" icon={Leaf} colorClass="bg-green-900/80" />
-                <MenuBtn onClick={() => setView('assentamentos')} label="Assentamentos" icon={Hammer} colorClass="bg-stone-700/80" />
+                <MenuBtn onClick={() => setView('assentamentos')} label="Assentamentos" icon={Hammer} colorClass="bg-stone-700/80" requireRole="Babalawo" />
                 <MenuBtn onClick={() => setView('geo_herbs')} label="Mapa de Ervas" icon={MapPin} colorClass="bg-green-800/80" />
                 <MenuBtn onClick={() => setView('ajogun')} label="Diagnóstico (Ajogun)" icon={Stethoscope} colorClass="bg-rose-900/80" />
             </div>
@@ -352,10 +475,11 @@ function App() {
             {/* --- SEÇÃO 5: GESTÃO E SOCIAL --- */}
             <h3 className="text-xs font-bold text-ifa-neutral uppercase tracking-widest mt-6 mb-2 pl-1 border-l-4 border-blue-500">Gestão do Templo</h3>
             <div className="grid grid-cols-2 gap-3">
-                <MenuBtn onClick={() => setView('inventory_hub')} label="Gestão Templo" icon={Package} colorClass="bg-orange-900/80" />
+                <MenuBtn onClick={() => setView('inventory_hub')} label="Gestão Templo" icon={Package} colorClass="bg-orange-900/80" requireRole="Babalawo" />
                 <MenuBtn onClick={() => setView('agenda')} label="Agenda Litúrgica" icon={CalendarDays} colorClass="bg-blue-800/80" />
                 <MenuBtn onClick={() => setView('lineage_tree')} label="Linhagem (Axé)" icon={GitBranch} colorClass="bg-cyan-900/80" />
                 <MenuBtn onClick={() => setView('analytics')} label="Painel Egrégora" icon={BarChart3} colorClass="bg-gray-800/90" />
+                <MenuBtn onClick={() => setView('store')} label="Loja Ifá Oluwo" icon={CreditCard} colorClass="bg-gold-900/90" />
                 <MenuBtn onClick={() => setView('story_mode')} label="Jogos de Ifá (RPG)" icon={Gamepad2} colorClass="bg-yellow-700/80" />
             </div>
 
@@ -376,14 +500,16 @@ function App() {
 
       {view === 'home' && (<>{renderHome()}<FeedbackFooter /></>)}
       {view === 'manual' && <ManualView onBack={() => setView('home')} />}
-      
+      {view === 'login' && <LoginModal isOpen onClose={() => setView('home')} onLogin={handleLogin} onRegister={handleRegister} />}
+      {view === 'store' && <Store onBack={() => setView('home')} />}
+
       <div className="pt-8">
           {view === 'prayers' && <SacredTextLibrary onBack={() => setView('home')} />}
           {view === 'sango_wheel' && <SangoWheel onBack={() => setView('home')} />}
-          
+
           {/* OOGUN HUB COM FUNÇÃO DE NAVEGAÇÃO CORRETA */}
           {view === 'oogun' && <OogunHub onBack={() => setView('home')} onOpenInventory={() => setView('inventory_hub')} onConsultOracle={handleConsultOracle} />}
-          
+
           {view === 'ebori' && <InteractiveEbori onBack={() => setView('home')} />}
           {view === 'herb_id' && <HerbIdentifier onBack={() => setView('home')} />}
           {view === 'dictionary' && <YorubaDictionary onBack={() => setView('home')} />}
@@ -391,10 +517,10 @@ function App() {
           {view === 'esoteric_hub' && <EsotericHub onBack={() => setView('home')} />}
           {view === 'reverse_odu' && <ReverseOdu onBack={() => setView('home')} />}
           {view === 'door_guardian' && <DoorGuardian onBack={() => setView('home')} />}
-          
+
           {/* VOICE COMMANDER COM INITIAL PROMPT */}
           {view === 'voice_commander' && <VoiceCommander onBack={() => { setView('home'); setChatInitialQuery(""); }} initialPrompt={chatInitialQuery} />}
-          
+
           {view === 'treatise' && <TreatiseView onBack={() => setView('home')} />}
           {view === 'mojuba' && <MojubaMode onBack={() => setView('home')} />}
           {view === 'constellation' && <OduConstellation onBack={() => setView('home')} />}
@@ -405,7 +531,7 @@ function App() {
           {view === 'sound_hub' && <SoundHub onBack={() => setView('home')} />}
           {/* ASSENTAMENTOS COM FUNÇÃO DE NAVEGAÇÃO */}
           {view === 'assentamentos' && <AssentamentoGuideView onBack={() => setView('home')} onConsultOracle={handleConsultOracle} />}
-          
+
           {view === 'ebo_sim' && <EboSimulator onBack={() => setView('home')} />}
           {view === 'geo_herbs' && <GeoHerbManager onBack={() => setView('home')} />}
           {view === 'analytics' && <AnalyticsDashboard onBack={() => setView('home')} />}
@@ -416,10 +542,10 @@ function App() {
           {view === 'agenda' && <AgendaManager onBack={() => setView('home')} />}
           {view === 'delivery' && <EboDelivery onBack={() => setView('home')} />}
           {view === 'verse_builder' && <StoryMode onBack={() => setView('home')} />}
-          
+
           {view === 'mandala' && <OduMandala odu={currentOdu} onBack={() => setView('result')} />}
           {view === 'history' && <ConsultationHistory onBack={() => setView('home')} onView={(r) => { setActiveRecord(r); setView('print'); }} />}
-          {view === 'register' && <div className="min-h-screen flex items-center justify-center p-4"><ClientRegistration onRegister={handleRegister} onCancel={() => setView('home')} /></div>}
+          {view === 'register' && <div className="min-h-screen flex items-center justify-center p-4"><ClientRegistration onRegister={handleRegisterClient} onCancel={() => setView('home')} /></div>}
           {view === 'study' && <StudyMode onBack={() => setView('home')} />}
           {view === 'odu_library' && <OduLibraryTable onBack={() => setView('home')} />}
       </div>
@@ -429,9 +555,18 @@ function App() {
         Ifá Oluwo Guia • Versão 4.1.0 • {new Date().toLocaleDateString('pt-BR')}
       </footer>
 
+      {showLoginModal && (
+        <LoginModal
+          isOpen={showLoginModal}
+          onClose={() => setShowLoginModal(false)}
+          onLogin={handleLogin}
+          onRegister={handleRegister}
+        />
+      )}
+      {showStore && <Store onBack={() => { setShowStore(false); setView('home'); }} />}
       <SubscriptionModal isOpen={showPaywall} onClose={() => setShowPaywall(false)} onSubscribe={handleSubscribe} featureName={blockedFeature} />
       <LegalModal type={legalModalType} onClose={() => setLegalModalType(null)} />
-      <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
+      <SettingsModal isOpen={showSettings && isBabalawo} onClose={() => setShowSettings(false)} />
 
       {showOpeningRitual && <IbaDigital mode="opening" onComplete={onOpeningRitualComplete} onCancel={() => setShowOpeningRitual(false)} />}
       {showClosingRitual && <IbaDigital mode="closing" onComplete={() => { setShowClosingRitual(false); setView('print'); }} onCancel={() => setShowClosingRitual(false)} />}
@@ -442,7 +577,7 @@ function App() {
             <h2 className="text-ifa-neutral uppercase tracking-widest text-sm mb-2">{client?.id === 'study' ? t.btnStudy : t.btnConsultation}</h2>
             <h1 className="text-3xl font-serif font-bold text-ifa-text">{client?.fullName || '...'}</h1>
           </header>
-          
+
           {!divinationMethod ? (
               <div className="w-full max-w-4xl grid gap-6 md:grid-cols-3 animate-fade-in">
                   <button onClick={() => handleMethodSelection('opele')} className="aspect-square bg-ifa-base border-2 border-ifa-border rounded-xl p-6 flex flex-col items-center justify-center hover:border-ifa-gold hover:bg-ifa-surface transition-all group">
@@ -476,10 +611,10 @@ function App() {
           <button onClick={() => setView('home')} className="mt-12 text-ifa-wood hover:text-ifa-gold border-t border-ifa-border/30 pt-4 w-full max-w-xs">{t.cancel}</button>
         </div>
       )}
-      
+
       {view === 'result' && interpretation && <div className="min-h-screen py-12"><InterpretationView data={interpretation} oduInfo={currentOdu} initialSelections={activeRecord?.selections} language={language} onReset={() => { setInterpretation(null); setOpele(INITIAL_OPELE); setCowries(INITIAL_COWRIES); setDivinationMethod(null); setView('input'); }} onEndSession={handleEndSession} onOpenMandala={() => setView('mandala')} /></div>}
       {view === 'print' && activeRecord && <PrintLayout record={activeRecord} onBack={() => setView('home')} onReturnToSession={interpretation ? () => setView('result') : undefined} />}
-      
+
       {showQuickStudyModal && (
           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
               <div className="bg-ifa-base border border-ifa-border rounded-xl p-6 md:p-8 max-w-lg w-full relative shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto">
