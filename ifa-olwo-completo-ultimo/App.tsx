@@ -424,6 +424,11 @@ function App() {
           {view === 'odu_library' && <OduLibraryTable onBack={() => setView('home')} />}
       </div>
 
+      {/* Rodapé com versão do deploy - prova de atualização */}
+      <footer className="mt-12 pt-6 border-t border-ifa-border text-center text-[10px] text-ifa-neutral">
+        Ifá Oluwo Guia • Versão 4.1.0 • {new Date().toLocaleDateString('pt-BR')}
+      </footer>
+
       <SubscriptionModal isOpen={showPaywall} onClose={() => setShowPaywall(false)} onSubscribe={handleSubscribe} featureName={blockedFeature} />
       <LegalModal type={legalModalType} onClose={() => setLegalModalType(null)} />
       <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
