@@ -1,8 +1,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { BabalawoProfile } from '../types';
-import { User, Phone, MapPin, Mail, Save, X, Award, Sun, Moon, Volume2, Download, Upload, Share2, Archive, Briefcase, RefreshCw, Code } from 'lucide-react';
-import { saveProfile, getProfile, importData, downloadZipBackup, downloadSourceCode } from '../services/storageService';
+import { User, Phone, MapPin, Mail, Save, X, Award, Sun, Moon, Volume2, Download, Upload, Share2, Archive, Briefcase, RefreshCw } from 'lucide-react';
+import { saveProfile, getProfile, importData, downloadZipBackup } from '../services/storageService';
 
 interface Props {
     isOpen: boolean;
@@ -127,7 +127,7 @@ const SettingsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             <Upload size={20} />
                             <span className="text-xs font-bold uppercase">Restaurar (ZIP/JSON)</span>
                         </button>
-                        <button 
+                        <button
                             onClick={() => {
                                 if(confirm("Isso irá limpar o cache do aplicativo e recarregar. Útil se o app parecer 'travado' ou offline. Continuar?")) {
                                     if ('serviceWorker' in navigator) {
@@ -147,19 +147,12 @@ const SettingsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                             <RefreshCw size={20} />
                             <span className="text-xs font-bold uppercase">Resetar Cache / Forçar Atualização</span>
                         </button>
-                        <button 
-                            onClick={downloadSourceCode}
-                            className="p-3 bg-ifa-base-dark border border-ifa-border text-ifa-neutral hover:text-ifa-text rounded hover:bg-ifa-wood transition-colors flex flex-col items-center gap-2 col-span-2"
-                        >
-                            <Code size={20} />
-                            <span className="text-xs font-bold uppercase">Baixar Código Fonte (Projeto)</span>
-                        </button>
-                        <input 
-                            type="file" 
-                            accept=".json,.zip" 
-                            ref={fileInputRef} 
-                            onChange={handleFileChange} 
-                            className="hidden" 
+                        <input
+                            type="file"
+                            accept=".json,.zip"
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                            className="hidden"
                         />
                     </div>
                 </div>

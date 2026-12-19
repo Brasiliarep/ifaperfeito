@@ -19,11 +19,13 @@ export interface OduInfo {
 }
 
 export type SubscriptionPlan = 'free' | 'pro_semester' | 'pro_annual';
+export type UserRole = 'Visitante' | 'Estudante' | 'Babalawo';
 
 export interface UserProfile {
     uid: string;
     email: string;
     plan: SubscriptionPlan;
+    role: UserRole;
     validUntil?: string;
     name: string;
 }

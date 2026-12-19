@@ -1,6 +1,6 @@
 
+import JSZip from "jszip";
 import { ConsultationRecord, BabalawoProfile, InventoryItem, FinancialRecord, AgendaEvent } from "../types";
-import JSZip from 'jszip';
 
 const STORAGE_KEY = 'ifa_consultations_v1';
 const PROFILE_KEY = 'ifa_babalawo_profile_v1';
@@ -162,66 +162,7 @@ export const deleteAgendaEvent = (id: string): void => {
     localStorage.setItem(AGENDA_KEY, JSON.stringify(updated));
 };
 
-// ... (previous imports)
-
-// --- SOURCE CODE BACKUP ---
-
-export const downloadSourceCode = async (): Promise<void> => {
-    try {
-        const ZipClass = (JSZip as any).default || JSZip;
-        const zip = new ZipClass();
-        
-        // Use Vite's glob import to get all source files
-        // We use query: '?raw' to get the file content as string
-        // @ts-ignore
-        const modules = import.meta.glob(['/src/**/*', '/public/**/*', '/index.html', '/package.json', '/tsconfig.json', '/vite.config.ts', '/tailwind.config.js', '/postcss.config.js', '/.env.example'], { query: '?raw', import: 'default' });
-        
-        let count = 0;
-        
-        for (const path in modules) {
-            try {
-                const content = await modules[path]();
-                // Remove leading slash for zip structure if present
-                const zipPath = path.startsWith('/') ? path.slice(1) : path;
-                
-                // Exclude sensitive or build files (just in case glob caught them)
-                if (zipPath.includes('node_modules') || zipPath.includes('.git') || zipPath.includes('dist') || zipPath.endsWith('.env')) {
-                    continue;
-                }
-                
-                if (typeof content === 'string') {
-                    zip.file(zipPath, content);
-                    count++;
-                }
-            } catch (err) {
-                console.warn(`Skipped file ${path}`, err);
-            }
-        }
-        
-        if (count === 0) {
-            throw new Error("Nenhum arquivo de código encontrado.");
-        }
-
-        const content = await zip.generateAsync({ type: "blob" });
-        const url = window.URL.createObjectURL(content);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `IfaApp_SourceCode_${new Date().toISOString().slice(0,10)}.zip`;
-        document.body.appendChild(link);
-        link.click();
-        
-        setTimeout(() => {
-            document.body.removeChild(link);
-            window.URL.revokeObjectURL(url);
-        }, 100);
-        
-    } catch (e) {
-        console.error("Source backup failed", e);
-        alert("Erro ao gerar backup do código fonte: " + (e as any).message);
-    }
-};
-
-// ... (rest of the file)
+// --- BACKUP DATA ---
 
 const getBackupData = () => {
     const history = localStorage.getItem(STORAGE_KEY);

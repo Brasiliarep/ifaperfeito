@@ -9,6 +9,7 @@ type Step = 'ritual_start' | 'ritual_earth' | 'ritual_prayer' | 'divination' | '
 const IkinDivination = ({ onBack }: { onBack: () => void }) => {
     const [step, setStep] = useState<Step>('ritual_start');
     const [marks, setMarks] = useState<Mark[]>([]);
+    const [validMarks, setValidMarks] = useState<Mark[]>([]); // Marca apenas I ou II (não null)
     const [message, setMessage] = useState("Segure os 16 Ikins na mão esquerda.");
     const [animating, setAnimating] = useState(false);
 
@@ -40,8 +41,8 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
     };
 
     const graspIkin = () => {
-        if (marks.length >= 8) return;
-        
+        if (validMarks.length >= 8) return;
+
         playShakeSound();
         setAnimating(true);
         setMessage("Ifá n lu! (Batendo os Ikins)...");
@@ -72,12 +73,16 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
 
             if (resultMark) {
                 setMarks(prev => [...prev, resultMark]);
+                setValidMarks(prev => [...prev, resultMark]);
+            } else {
+                setMarks(prev => [...prev, null]);
             }
         }, 1500);
     };
 
     const reset = () => {
         setMarks([]);
+        setValidMarks([]);
         setMessage("Segure os 16 Ikins na mão esquerda.");
         setStep('ritual_start');
     };
@@ -210,8 +215,8 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
                 </p>
             </div>
 
-            {marks.length < 8 ? (
-                <button 
+            {validMarks.length < 8 ? (
+                <button
                     onClick={graspIkin}
                     disabled={animating}
                     className={`w-32 h-32 rounded-full bg-ifa-wood border-4 border-ifa-gold flex flex-col items-center justify-center shadow-[0_0_30px_rgba(212,175,55,0.4)] active:scale-95 transition-transform hover:bg-[#4E342E] ${animating ? 'animate-shake cursor-wait' : ''}`}

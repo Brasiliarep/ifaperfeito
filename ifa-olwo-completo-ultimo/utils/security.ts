@@ -1,13 +1,8 @@
-
 // Security Utilities to deter casual copying and cloning
 
 export const initSecurity = () => {
-    // Bypass if in development mode, if admin flag is present, or if Dev Mode is saved in storage
-    if (
-        process.env.NODE_ENV === 'development' || 
-        window.location.search.includes('admin=true') ||
-        localStorage.getItem('ifa_dev_mode') === 'true'
-    ) return; 
+    // Sem bypass: não desativa em desenvolvimento, nem via admin=true ou ifa_dev_mode.
+    // Bloqueio de F12/botão direito não é segurança de verdade, apenas inibe cópia casual.
 
     // 1. Disable Right Click
     document.addEventListener('contextmenu', (e) => {
@@ -36,18 +31,20 @@ export const initSecurity = () => {
 };
 
 export const checkDomainLock = (): boolean => {
-    // 1. Developer Bypass Check (URL or Saved LocalStorage)
-    if (
-        process.env.NODE_ENV === 'development' || 
-        window.location.search.includes('admin=true') || 
-        localStorage.getItem('ifa_dev_mode') === 'true'
-    ) return true; // Allowed
+    // Sem bypass: não libera por desenvolvimento, admin=true ou ifa_dev_mode.
+    // Domínios de produção reais do Ifá Oluwo.
+    const ALLOWED_DOMAINS = [
+        'ifaoluwo.com',
+        'www.ifaoluwo.com',
+        'ifaoluwo.com.br',
+        'www.ifaoluwo.com.br',
+    ];
 
-    // Replace with your actual production domains
-    const ALLOWED_DOMAINS = ['localhost', '127.0.0.1', 'ifa-guia.netlify.app', 'seusite.com'];
-    
     const currentDomain = window.location.hostname;
-    
+
+    // Desenvolvimento local permitido apenas quando executado em localhost direto
+    if (currentDomain === 'localhost' || currentDomain === '127.0.0.1') return true;
+
     // Simple check - allows subdomains
     const isAllowed = ALLOWED_DOMAINS.some(d => currentDomain.includes(d));
 

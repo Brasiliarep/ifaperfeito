@@ -104,7 +104,11 @@ export async function onRequest(context) {
 
     const apiKey = env.GROQ_API_KEY;
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: 'Service unavailable' }), { status: 503, headers });
+      const availableKeys = Object.keys(env).filter(k => typeof env[k] === 'string');
+      return new Response(JSON.stringify({ 
+        error: 'Service unavailable', 
+        debug: `GROQ_API_KEY is missing. Available env vars: ${availableKeys.join(', ')}` 
+      }), { status: 503, headers });
     }
 
     const targetModel = (body.model && body.model.includes('llama')) ? 'openai/gpt-oss-120b' : (body.model || 'openai/gpt-oss-120b');

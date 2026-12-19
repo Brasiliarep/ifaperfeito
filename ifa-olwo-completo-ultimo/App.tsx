@@ -5,7 +5,7 @@ import OpeleSeed from './components/OpeleSeed';
 import OponIfaBoard from './components/OponIfaBoard';
 import MerindilogunBoard from './components/MerindilogunBoard';
 import { calculateOdu, NAME_TO_VALUE, valueToLeg, getLegValue, SIGN_NAMES, calculateMerindilogunOdu } from './utils/oduLogic';
-import { fetchInterpretation, analyzeOpeleImage, hasValidKey, setManualKey } from './services/geminiService';
+import { fetchInterpretation, analyzeOpeleImage } from './services/geminiService';
 import { saveConsultation } from './services/storageService';
 import InterpretationView from './components/InterpretationView';
 import ClientRegistration from './components/ClientRegistration';
@@ -53,8 +53,7 @@ import SubscriptionModal from './components/SubscriptionModal';
 import LegalModal from './components/LegalModal';
 import AmbiencePlayer from './components/AmbiencePlayer';
 import AgendaManager from './components/AgendaManager';
-import LockScreen from './components/LockScreen'; 
-import KeyInputModal from './components/KeyInputModal';
+import LockScreen from './components/LockScreen';
 import OduLibraryTable from './components/OduLibraryTable';
 
 import { getTranslation } from './utils/i18n';
@@ -62,8 +61,8 @@ import { checkDomainLock } from './utils/security';
 import { Feather, Loader2, Users, History, GraduationCap, X, Check, Settings, Globe, Camera, Book, Shuffle, FileText, FlaskConical, BarChart3, Package, Music, Hammer, Leaf, CircleDot, Move, GripHorizontal, Baby, UserCheck, ArrowLeft, Database, Sparkles, Mic, Scale, BookOpen, PenTool, Gamepad2, Stars, ShoppingBag, Crown, Moon, MapPin, Truck, GitBranch, LayoutGrid, Search, Sun, Sunset, CloudMoon, Quote, CalendarDays, Lock, Stethoscope, Zap } from 'lucide-react';
 
 const INITIAL_OPELE: OpeleState = {
-  rightLeg: ['open', 'open', 'open', 'open'],
-  leftLeg: ['open', 'open', 'open', 'open'],
+  rightLeg: ['closed', 'closed', 'closed', 'closed'],
+  leftLeg: ['closed', 'closed', 'closed', 'closed'],
 };
 
 const INITIAL_COWRIES: CowrieState = Array(16).fill('closed');
@@ -80,7 +79,6 @@ type AppView = 'home' | 'history' | 'register' | 'input' | 'result' | 'print' | 
 
 function App() {
   const [isLocked, setIsLocked] = useState(false);
-  const [isKeyMissing, setIsKeyMissing] = useState(false);
   const [view, setView] = useState<AppView>('home');
   const [opele, setOpele] = useState<OpeleState>(INITIAL_OPELE);
   const [cowries, setCowries] = useState<CowrieState>(INITIAL_COWRIES);
@@ -102,11 +100,12 @@ function App() {
   const [dailyWisdom, setDailyWisdom] = useState(PROVERBS[0]);
   const [legalModalType, setLegalModalType] = useState<'terms' | 'privacy' | null>(null);
 
-  const [user, setUser] = useState<UserProfile>({ 
-      uid: 'guest', 
-      email: '', 
-      plan: 'pro_annual', 
-      name: 'Visitante' 
+  const [user, setUser] = useState<UserProfile>({
+      uid: 'guest',
+      email: '',
+      plan: 'free',
+      role: 'Visitante',
+      name: 'Visitante'
   });
   const [showPaywall, setShowPaywall] = useState(false);
   const [blockedFeature, setBlockedFeature] = useState('');
@@ -158,9 +157,7 @@ function App() {
   useEffect(() => {
     const allowed = checkDomainLock();
     if (!allowed) { setIsLocked(true); return; }
-    if (!hasValidKey()) { setIsKeyMissing(true); }
-    setUser(prev => ({ ...prev, plan: 'pro_annual' }));
-    setDailyWisdom(PROVERBS[0]); 
+    setDailyWisdom(PROVERBS[0]);
   }, []);
 
   const incrementUsage = () => {
@@ -299,7 +296,7 @@ function App() {
          </div>
 
          {/* Calendar Widget */}
-         {!homeSearch && <YorubaCalendarWidget onOpenIgbadu={() => handleProFeature('Igbadu Virtual', () => setView('igbadu'))} />}
+         {!homeSearch && <YorubaCalendarWidget onOpenIgbadu={() => setView('igbadu')} />}
          
          {!homeSearch && <IleIfeCompass />}
          
@@ -371,7 +368,6 @@ function App() {
   );
 
   if (isLocked) return <LockScreen onUnlock={() => setIsLocked(false)} />;
-  if (isKeyMissing) return <KeyInputModal onSave={setManualKey} />;
 
   return (
     <div className="min-h-screen bg-ifa-base-dark text-ifa-text font-sans relative overflow-x-hidden pt-safe pb-safe">

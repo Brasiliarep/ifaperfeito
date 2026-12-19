@@ -115,7 +115,7 @@ const callGroq = async (
           // no meio -> "Unterminated string in JSON". Usa 8000 (teto do proxy).
           max_tokens: 8000,
         };
-        if (forceJson) bodyProxy.response_format = { type: "json_object" };
+        // if (forceJson) bodyProxy.response_format = { type: "json_object" };
 
         try {
           const proxyRes = await fetch(GROQ_PROXY, {
@@ -158,7 +158,7 @@ const callGroq = async (
         temperature: 0.2,
         max_tokens: 6500,
       };
-      if (forceJson) bodyDirect.response_format = { type: "json_object" };
+      // if (forceJson) bodyDirect.response_format = { type: "json_object" };
 
       const key = getLocalKey();
       if (!key || key === "proxy_mode") throw new Error("Chave API não configurada.");

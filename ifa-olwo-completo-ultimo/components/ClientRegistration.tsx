@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { ClientData } from '../types';
-import { User, Mail, Phone, MapPin, Briefcase, Heart, Clock, CalendarDays, Zap } from 'lucide-react';
+import { User, Mail, Phone, MapPin, Briefcase, Heart, Clock, CalendarDays } from 'lucide-react';
 
 interface Props {
   onRegister: (data: ClientData) => void;
@@ -29,34 +29,8 @@ const ClientRegistration: React.FC<Props> = ({ onRegister, onCancel }) => {
     }
   };
 
-  // --- ADMIN SHORTCUT ---
-  const handleAdminQuickStart = () => {
-      onRegister({
-          id: 'admin_test_user',
-          fullName: 'Sacerdote Admin (Teste)',
-          dateOfBirth: '1980-01-01',
-          mothersName: 'Iya Agba',
-          address: 'Templo Principal',
-          profession: 'Babalawo',
-          maritalStatus: 'Casado(a)',
-          phone: '000000000',
-          email: 'admin@templo.com',
-          consultationTime: new Date().toLocaleString()
-      });
-  };
-
   return (
-    <div className="w-full max-w-2xl mx-auto p-8 bg-ifa-base border border-ifa-border rounded-3xl shadow-2xl relative">
-      
-      {/* Admin Cheat Button (Top Right) */}
-      <button 
-        type="button" 
-        onClick={handleAdminQuickStart}
-        className="absolute top-4 right-4 text-ifa-wood hover:text-ifa-gold bg-black/30 px-3 py-1.5 rounded-full transition-colors flex items-center gap-1 text-[10px] uppercase font-bold border border-transparent hover:border-ifa-gold z-10"
-        title="Preencher Automaticamente (Modo Dev)"
-      >
-        <Zap size={14} fill="currentColor" /> <span>Admin</span>
-      </button>
+    <div className="w-full max-w-2xl mx-auto p-8 bg-ifa-base border border-ifa-border rounded-3xl shadow-2xl">
 
       <h2 className="text-3xl font-serif text-ifa-gold mb-6 text-center">Cadastro do Consulente</h2>
       
