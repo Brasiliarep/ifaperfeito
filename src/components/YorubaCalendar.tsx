@@ -62,7 +62,7 @@ export default function YorubaCalendar() {
           <div className="space-y-3 flex-1 min-w-0">
             <div>
               <h4 className="text-[13px] font-bold text-[#f7e2af] font-cinzel tracking-wide">
-                26 de Junho de 2025
+                {new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
               </h4>
               <p className="text-[10px] text-[#b49d79] mt-1 leading-snug">
                 Ẹ̀gbẹ́ - Mercado de Ifá (<span className="text-green-400 font-bold">Aberto</span>)

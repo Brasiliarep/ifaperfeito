@@ -34,7 +34,7 @@ const LegalModal: React.FC<Props> = ({ type, onClose }) => {
                         </>
                     ) : (
                         <>
-                            <p><strong>Última atualização:</strong> Junho de 2026</p>
+                            <p><strong>Última atualização:</strong> Dezembro de 2026</p>
                             <p>O Ifá Oluwo respeita sua privacidade e está comprometido com a proteção dos seus dados pessoais, em conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei 13.709/2018).</p>
 
                             <p><strong>1. Dados Coletados:</strong></p>

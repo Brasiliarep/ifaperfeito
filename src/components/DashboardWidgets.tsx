@@ -53,10 +53,10 @@ export default function DashboardWidgets({ onSelectDivination, onOpenChat }: Das
 
   const futureActivities = [
     { text: "Ebó de Oxóssi", date: "Amanhã", time: "16:00", dot: "bg-red-500" },
-    { text: "Assentamento: Ifá", date: "29 Jun", time: "09:00", dot: "bg-blue-500" },
-    { text: "Bori para cliente", date: "30 Jun", time: "14:00", dot: "bg-yellow-500" },
-    { text: "Entrega de Ebó", date: "01 Jul", time: "10:30", dot: "bg-green-500" },
-    { text: "Consulta agendada", date: "02 Jul", time: "15:00", dot: "bg-purple-500" }
+    { text: "Assentamento: Ifá", date: "próximos dias", time: "09:00", dot: "bg-blue-500" },
+    { text: "Bori para cliente", date: "próximos dias", time: "14:00", dot: "bg-yellow-500" },
+    { text: "Entrega de Ebó", date: "próximos dias", time: "10:30", dot: "bg-green-500" },
+    { text: "Consulta agendada", date: "próximos dias", time: "15:00", dot: "bg-purple-500" }
   ];
 
   return (
@@ -127,7 +127,9 @@ export default function DashboardWidgets({ onSelectDivination, onOpenChat }: Das
         </div>
         <div className="flex gap-3 items-center justify-between">
           <div className="flex-1 min-w-0">
-            <h4 className="text-xs font-bold text-[#f7e2af] font-sans">26 de Junho de 2025</h4>
+            <h4 className="text-xs font-bold text-[#f7e2af] font-sans">
+                {new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
+              </h4>
             <p className="text-[11px] text-[#b49d79] mt-1 leading-relaxed truncate">
               Ègwè - ọdún Ifá (Aberto)
             </p>

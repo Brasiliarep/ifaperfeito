@@ -257,7 +257,7 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
                                 <span className="text-3xl font-black text-ifa-gold">{mensal_price}</span>
                                 <span className="text-[11px] text-ifa-neutral">/{isBrazil ? 'mês' : 'mo'}</span>
                             </div>
-                            <p className="text-[10px] text-green-400 mb-3 font-bold tracking-wide leading-relaxed">{isBrazil ? 'Promoção válida até 30/09/2026, voltando a R$ 99,90' : 'Promo until Sep 30/2026, returning to $79.90'}</p>
+                            <p className="text-[10px] text-green-400 mb-3 font-bold tracking-wide leading-relaxed">{isBrazil ? 'Em breve: retorno ao preço de R$ 99,90' : 'Coming soon: return to $79.90'}</p>
 
                             <ul className="space-y-1.5 mb-3 flex-1 text-xs">
                                 <li className="flex items-start gap-2 text-white font-medium"><Star size={12} className="text-ifa-gold shrink-0 mt-0.5 fill-ifa-gold" /> {isBrazil ? 'Interpretação ilimitada' : 'Unlimited interpretation'}</li>

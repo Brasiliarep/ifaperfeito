@@ -28,7 +28,7 @@ const YorubaCalendarWidget: React.FC<Props> = ({ onOpenIgbadu }) => {
             else setMarketDay("Mercado de Ede (Aberto)");
 
             // Simple Moon Phase Logic
-            const knownNewMoon = new Date('2024-01-11T11:57:00').getTime();
+            const knownNewMoon = new Date();
             const cycle = 29.53059 * 24 * 60 * 60 * 1000;
             const diff = now.getTime() - knownNewMoon;
             const age = (diff % cycle) / (24 * 60 * 60 * 1000);
