@@ -1,20 +1,53 @@
-import Groq from "groq-sdk";
 import { AIInterpretation, OduInfo, AkoseV4, SangoJusticeResult, EboDetail, IreOsogboType } from "../types";
 import { searchLibrary } from "../src/utils/librarySearch";
+import { auth } from "../firebaseConfig";
 
-let ai: Groq | null = null;
+const PROXY_URL = "/api/groq-proxy";
 
-export const initializeAI = (): boolean => {
-    let key = "";
-    try { if ((import.meta as any).env?.VITE_GROQ_API_KEY) key = (import.meta as any).env.VITE_GROQ_API_KEY; } catch(e) {}
-    if (!key) { try { key = localStorage.getItem('ifa_manual_key') || ""; } catch(e) {} }
-    if (key && key.length > 5) {
-        try { ai = new Groq({ apiKey: key, dangerouslyAllowBrowser: true }); return true; } catch(e) { return false; }
+const getAuthToken = async (): Promise<string> => {
+    try {
+        const currentUser = auth.currentUser;
+        if (!currentUser) return "";
+        return await currentUser.getIdToken();
+    } catch (e) {
+        return "";
     }
-    return false;
 };
 
-initializeAI();
+const callGroqProxy = async (messages: any[], responseFormatJson = true, maxTokens = 8000, temperature = 0.4) => {
+    const token = await getAuthToken();
+    const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+    };
+    if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const body: any = {
+        model: "llama-3.1-8b-instant",
+        messages,
+        max_tokens: maxTokens,
+        temperature,
+    };
+
+    if (responseFormatJson) {
+        body.response_format = { type: "json_object" };
+    }
+
+    const res = await fetch(PROXY_URL, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+    });
+
+    if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Erro no servidor de IA (${res.status}): ${errText}`);
+    }
+
+    const data = await res.json();
+    return data.choices?.[0]?.message?.content || "{}";
+};
 
 const cleanJson = (s: string): string => {
     if (!s) return "{}";
@@ -40,9 +73,6 @@ const getRobustFallback = (oduName: string): AIInterpretation => ({
     ireOrOsogbo: "Irê", ireOsogboDescription: "...", ireOsogboAction: "..."
 });
 
-// ============================================================
-// REGRAS DE OURO — NUNCA ALTERAR SEM APROVAÇÃO DO BABALAWO
-// ============================================================
 const SYSTEM_PROMPT = `
 Você é um Babalawo Digital. Sua função é REPRODUZIR a literatura sagrada de Ifá (Wande Abimbola, Solagbade Popoola, William Bascom, Pierre Verger, Afolabi Epega). Você NÃO cria conteúdo novo — você reproduz o que está documentado nos livros sagrados.
 
@@ -66,163 +96,130 @@ REGRAS DOS EBÓS E DEMAIS CAMPOS:
 `;
 
 export const fetchInterpretation = async (odu: OduInfo, lang: string, iboResult?: IreOsogboType): Promise<AIInterpretation> => {
-    if (!ai) initializeAI();
     const fallback = getRobustFallback(odu.name);
-    if (!ai) return fallback;
-
     const ibo = iboResult ? `Caminho detectado: ${iboResult.type} — ${iboResult.subType}.` : "Caminho não informado.";
 
-    // Busca trechos reais da biblioteca local de PDFs
     const libraryContext = await searchLibrary(odu.name, 4);
     const hasLibrary = libraryContext.length > 0;
 
     try {
-        const res = await ai.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            temperature: 0.4,
-            max_tokens: 6000,
-            response_format: { type: "json_object" },
-            messages: [
-                { role: "system", content: SYSTEM_PROMPT + (hasLibrary ? "\n\nIMPORTANTE: O usuário forneceu trechos da sua BIBLIOTECA PESSOAL DE IFÁ abaixo. USE-OS COMO FONTE PRIMÁRIA. Priorize as informações desses trechos sobre o seu treinamento geral." : "") },
-                { role: "user", content: `${libraryContext}Odu: ${odu.name}. ${ibo}. Língua: Português do Brasil.`, },
-                { role: "user", content: `EXIGÊNCIAS OBRIGATÓRIAS:
-- "itan": NUNCA RESUMA. Escreva o Itan completo com início, meio e fim (mínimo 150 palavras, narrativa integral e rica). Indique a fonte se souber.
-- "ireOsogboDescription": OBRIGATÓRIO. Descreva em detail (mín 60 palavras) o que significa o caminho ${iboResult?.type || 'Irê'} para este Odu específico — o que está aberto, o que está protegido, qual é a mensagem do Obátalá ou Orunúmilà para este momento.
-- "ireOsogboAction": OBRIGATÓRIO. Descreva em detalhe (mín 60 palavras) a ação concreta que o consulente deve tomar baseado no caminho — o que fazer, o que evitar, qual a prioridade imediata.
+        const rawContent = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT + (hasLibrary ? "\n\nIMPORTANTE: O usuário forneceu trechos da sua BIBLIOTECA PESSOAL DE IFÁ abaixo. USE-OS COMO FONTE PRIMÁRIA." : "") },
+            { role: "user", content: `${libraryContext}Odu: ${odu.name}. ${ibo}. Língua: Português do Brasil.` },
+            { role: "user", content: `EXIGÊNCIAS OBRIGATÓRIAS:
+- "itan": NUNCA RESUMA. Escreva o Itan completo com início, meio e fim (mínimo 150 palavras).
+- "ireOsogboDescription": OBRIGATÓRIO (mín 60 palavras).
+- "ireOsogboAction": OBRIGATÓRIO (mín 60 palavras).
 - "summary", "itanAnalysis", "generalAdvice", "spirituality", "dangers", "destinyAndOri", "obstaclesAndEnemies", "ancestry", "personality", "decisionMaking", "warning": mínimo 60 palavras cada.
 - "analysis" de Amor, Dinheiro e Saúde: mínimo 60 palavras cada.
-- "instructions" de Ebó: APENAS NO EBÓ COMPLETO deve ser extremamente extenso e detalhado (mínimo 10 passos). Nos Ebós Básicos e Médios, seja direto (mínimo 5 passos). Explique o destino final litúrgico. ATENÇÃO À LÓGICA: Nunca mande "libertar" um animal sacrificado! Se houve sacrifício, explique o destino do ejé e da carne. 
-A REZA DO OFO DEVE ESTAR DENTRO DO MODO DE PREPARO NESTE FORMATO EXATO:
-"Reze o Ofo em Yoruba: [Texto Yoruba]"
-"Tradução: [Texto Português]"
-MUITO IMPORTANTE: Use quebras de linha literais (\\n) entre cada passo numerado para que o texto fique formatado como uma lista vertical.
-- REGRAS DOS NÍVEIS DE EBÓ (ESTRITAMENTE OBRIGATÓRIO):
-  * BASIC (Acessível): ZERO MATANÇA (proibido animais/sangue). Apenas água, gin, obi, orogbo, epo, mel, folhas, moedas. (Mínimo 5 elementos).
-  * MEDIUM (Tradição): Pode usar aves (Akuko, Adie, Eyele, Etu). (Mínimo 8 elementos).
-  * COMPLETE (Matança pesada): OBRIGATÓRIO ter bicho de 4 patas (Ewure, Agbo, Orukọ, Elede) OU múltiplos animais. OBRIGATÓRIO TER NO MÍNIMO 16 ELEMENTOS na lista (incluindo ewé, favas, iyerosun, búzios, bebidas, obi, orogbo, epo, oti). NUNCA DEIXE O COMPLETE COM MENOS DE 16 ITENS.
-- INGREDIENTES — FORMATO OBRIGATÓRIO: "Nome Yoruba (Tradução)".
-- REGRA ANTI-CLONE ESTRITA: Amor, Dinheiro e Saúde DEVEM ter animais E ingredientes secundários COMPLETAMENTE DIFERENTES.
+- "instructions" de Ebó: Mínimo 10 passos para completo, 5 para básico/médio.
+- INGREDIENTES: Formato "Nome Yoruba (Tradução)".
+- Retorne APENAS JSON válido.` }
+        ], true, 8000, 0.4);
 
-JSON a preencher (CUIDADO COM A SINTAXE):
-{"oduName":"","ireOrOsogbo":"Irê","ireOsogboDescription":"","ireOsogboAction":"","summary":"","itan":"","itanSummary":"","itanAnalysis":"","chant":{"yoruba":"","translation":""},"oduOriki":{"yoruba":"","translation":"","instructions":""},"herbalBaths":{"name":"","ingredients":["Item 1","Item 2","Item 3"],"preparation":"","purpose":""},"solutionsAndEbos":{"basic":{"description":"","instructions":"...","ingredients":["Item 1","Item 2","Item 3","Item 4","Item 5"],"ofo":"","translation":""},"medium":{"description":"","instructions":"...","ingredients":["Item 1","Item 2","Item 3","Item 4","Item 5","Item 6","Item 7","Item 8"],"ofo":"","translation":""},"complete":{"description":"","instructions":"...","ingredients":["Animal de 4 patas","Item 2","Item 3","Item 4","Item 5","Item 6","Item 7","Item 8","Item 9","Item 10","Item 11","Item 12","Item 13","Item 14","Item 15","Item 16"],"ofo":"","translation":""}},"generalAdvice":"","love":{"analysis":"","ebos":{"basic":{"description":"","instructions":"...","ingredients":["Item 1","Item 2"],"ofo":"","translation":""},"medium":{"description":"","instructions":"...","ingredients":["Item 1","Item 2"],"ofo":"","translation":""},"complete":{"description":"","instructions":"...","ingredients":["Animal","Item 2","Item 3","Item 4","Item 5","Item 6","Item 7","Item 8","Item 9","Item 10","Item 11","Item 12","Item 13","Item 14","Item 15","Item 16"],"ofo":"","translation":""}}},"finance":{"analysis":"","ebos":{"basic":{"description":"","instructions":"...","ingredients":["Item 1","Item 2"],"ofo":"","translation":""},"medium":{"description":"","instructions":"...","ingredients":["Item 1","Item 2"],"ofo":"","translation":""},"complete":{"description":"","instructions":"...","ingredients":["Animal","Item 2","Item 3","Item 4","Item 5","Item 6","Item 7","Item 8","Item 9","Item 10","Item 11","Item 12","Item 13","Item 14","Item 15","Item 16"],"ofo":"","translation":""}}},"health":{"analysis":"","risks":[],"ebos":{"basic":{"description":"","instructions":"...","ingredients":["Item 1","Item 2"],"ofo":"","translation":""},"medium":{"description":"","instructions":"...","ingredients":["Item 1","Item 2"],"ofo":"","translation":""},"complete":{"description":"","instructions":"...","ingredients":["Animal","Item 2","Item 3","Item 4","Item 5","Item 6","Item 7","Item 8","Item 9","Item 10","Item 11","Item 12","Item 13","Item 14","Item 15","Item 16"],"ofo":"","translation":""}}},"osogbo":{"analysis":"","ebo":{"description":"","instructions":"...","ingredients":["Item 1","Item 2"],"ofo":"","translation":""}},"spirituality":"","diet":{"positive":"","negative":""},"clothing":{"positive":"","negative":""},"dangers":"","rulingOrishas":"","destinyAndOri":"","obstaclesAndEnemies":"","ancestry":"","personality":"","decisionMaking":"","warning":"","luckyItems":[]}` }
-            ]
-        });
-        const parsed = JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}"));
+        const parsed = JSON.parse(cleanJson(rawContent));
         return { ...fallback, ...parsed };
-    } catch(e) {
+    } catch (e: any) {
         console.error("fetchInterpretation error:", e);
         return fallback;
     }
 };
 
 export const askVoiceOfThunder = async (query: string): Promise<string> => {
-    if (!ai) initializeAI();
-    if (!ai) return "Oráculo offline. Verifique a chave Groq.";
     try {
-        const res = await ai.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            messages: [
-                { role: "system", content: SYSTEM_PROMPT + "\nSe o usuário pedir ritual ou magia, responda com JSON dentro de <RITUAL_CARD>...</RITUAL_CARD>." },
-                { role: "user", content: query }
-            ]
-        });
-        return res.choices[0]?.message?.content || "Silêncio no Oráculo.";
-    } catch(e: any) { return `Erro: ${e.message}`; }
+        return await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT + "\nSe o usuário pedir ritual ou magia, responda com JSON dentro de <RITUAL_CARD>...</RITUAL_CARD>." },
+            { role: "user", content: query }
+        ], false, 4000, 0.3);
+    } catch (e: any) {
+        return `Erro no Oráculo: ${e.message}`;
+    }
 };
 
 export const askSpecificQuestion = async (oduName: string, context: any, question: string, lang: string): Promise<{ fullAnswer: string; shortSummary: string }> => {
-    if (!ai) initializeAI();
-    if (!ai) return { fullAnswer: "Oráculo offline.", shortSummary: "Erro." };
     try {
-        const res = await ai.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            response_format: { type: "json_object" },
-            messages: [
-                { role: "system", content: SYSTEM_PROMPT },
-                { role: "user", content: `Odu: ${oduName}. Pergunta do consulente: "${question}". Responda com sabedoria de Ifá. JSON: { "fullAnswer": "...", "shortSummary": "..." }` }
-            ]
-        });
-        return JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}"));
-    } catch(e) { return { fullAnswer: "Erro no Oráculo.", shortSummary: "Erro." }; }
+        const raw = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Odu: ${oduName}. Pergunta do consulente: "${question}". Responda com sabedoria de Ifá. JSON: { "fullAnswer": "...", "shortSummary": "..." }` }
+        ], true, 4000, 0.3);
+        return JSON.parse(cleanJson(raw));
+    } catch (e) {
+        return { fullAnswer: "Erro no Oráculo.", shortSummary: "Erro." };
+    }
 };
 
 export const fetchAkose = async (oduName: string, category: string, problem: string, lang: string): Promise<AkoseV4> => {
     const fallback: AkoseV4 = { tipo: 'akose', titulo_yoruba: "Erro", finalidade: problem, materiais: [], modo_preparo_sacerdotal: "Sem conexão.", ofo_ativacao: { yoruba: "", portugues: "", fonetica: "" }, visualizacao_consulente: { orcamento: true, finalidade: true, preparo: false } };
-    if (!ai) { initializeAI(); }
-    if (!ai) return fallback;
     try {
-        const res = await ai.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            response_format: { type: "json_object" },
-            messages: [
-                { role: "system", content: SYSTEM_PROMPT },
-                { role: "user", content: `Gere um Akose (remédio litúrgico) para o problema: "${problem}" (categoria: ${category}) no Odu ${oduName}. JSON: { "tipo": "akose", "titulo_yoruba": "...", "finalidade": "...", "materiais": [], "modo_preparo_sacerdotal": "...", "oduReference": "...", "ofo_ativacao": { "yoruba": "...", "portugues": "...", "fonetica": "..." }, "visualizacao_consulente": { "orcamento": true, "finalidade": true, "preparo": false } }` }
-            ]
-        });
-        return { ...fallback, ...JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}")) };
-    } catch(e) { return fallback; }
+        const raw = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Gere um Akose para o problema: "${problem}" (categoria: ${category}) no Odu ${oduName}. JSON: { "tipo": "akose", "titulo_yoruba": "...", "finalidade": "...", "materiais": [], "modo_preparo_sacerdotal": "...", "ofo_ativacao": { "yoruba": "...", "portugues": "...", "fonetica": "..." }, "visualizacao_consulente": { "orcamento": true, "finalidade": true, "preparo": false } }` }
+        ], true, 4000, 0.4);
+        return { ...fallback, ...JSON.parse(cleanJson(raw)) };
+    } catch (e) {
+        return fallback;
+    }
 };
 
 export const interpretDream = async (dream: string, lang: string) => {
-    if (!ai) initializeAI();
-    if (!ai) return { meaning: "Offline", relatedOdu: "N/A", advice: "Verifique conexão.", isPositive: true };
     try {
-        const res = await ai.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            response_format: { type: "json_object" },
-            messages: [{ role: "user", content: `Interprete este sonho à luz de Ifá (Babalawo): "${dream}". JSON: { "meaning": "...", "relatedOdu": "...", "advice": "...", "isPositive": true }` }]
-        });
-        return JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}"));
-    } catch(e) { return { meaning: "Erro", relatedOdu: "N/A", advice: "Tente novamente.", isPositive: false }; }
+        const raw = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Interprete este sonho à luz de Ifá: "${dream}". JSON: { "meaning": "...", "relatedOdu": "...", "advice": "...", "isPositive": true }` }
+        ], true, 2000, 0.3);
+        return JSON.parse(cleanJson(raw));
+    } catch (e) {
+        return { meaning: "Erro", relatedOdu: "N/A", advice: "Tente novamente.", isPositive: false };
+    }
 };
 
 export const askSangoJustice = async (myName: string, opponent: string, details: string): Promise<SangoJusticeResult> => {
     const blank: EboDetail = { description: "", instructions: "", ingredients: [] };
-    if (!ai) initializeAI();
     try {
-        const res = await ai!.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            response_format: { type: "json_object" },
-            messages: [{ role: "user", content: `Babalawo. Consulta de Justiça com Xangô. Meu nome: ${myName}. Adversário: ${opponent}. Situação: ${details}. JSON: { "name": "Odu", "outcome": "victory_hard|peace|trouble", "advice": "...", "akose": "...", "ofo": "...", "ebos": { "basic": {}, "medium": {}, "complete": {} } }` }]
-        });
-        return { name: "Xangô", outcome: "trouble", advice: "...", akose: "", ofo: "", ebos: { basic: blank, medium: blank, complete: blank }, ...JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}")) };
-    } catch(e) { return { name: "Xangô", outcome: "trouble", advice: "Erro de conexão.", akose: "", ofo: "", ebos: { basic: blank, medium: blank, complete: blank } }; }
+        const raw = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Consulta de Justiça com Xangô. Meu nome: ${myName}. Adversário: ${opponent}. Situação: ${details}. JSON: { "name": "Odu", "outcome": "victory_hard|peace|trouble", "advice": "...", "akose": "...", "ofo": "...", "ebos": { "basic": {}, "medium": {}, "complete": {} } }` }
+        ], true, 4000, 0.3);
+        return { name: "Xangô", outcome: "trouble", advice: "...", akose: "", ofo: "", ebos: { basic: blank, medium: blank, complete: blank }, ...JSON.parse(cleanJson(raw)) };
+    } catch (e) {
+        return { name: "Xangô", outcome: "trouble", advice: "Erro de conexão.", akose: "", ofo: "", ebos: { basic: blank, medium: blank, complete: blank } };
+    }
 };
 
 export const searchYorubaDictionary = async (term: string) => {
-    if (!ai) initializeAI();
     try {
-        const res = await ai!.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            response_format: { type: "json_object" },
-            messages: [{ role: "user", content: `Dicionário Yoruba. Termo: "${term}". JSON: { "word": "${term}", "meaning": "...", "usage": "...", "examples": [] }` }]
-        });
-        return JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}"));
-    } catch(e) { return { word: term, meaning: "Erro na busca." }; }
+        const raw = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Dicionário Yoruba. Termo: "${term}". JSON: { "word": "${term}", "meaning": "...", "usage": "...", "examples": [] }` }
+        ], true, 2000, 0.2);
+        return JSON.parse(cleanJson(raw));
+    } catch (e) {
+        return { word: term, meaning: "Erro na busca." };
+    }
 };
 
 export const identifyPlant = async (imageBase64: string, lang: string) => {
-    if (!ai) initializeAI();
     try {
-        const res = await ai!.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            response_format: { type: "json_object" },
-            messages: [{ role: "user", content: `Babalawo. Identifique uma erva sagrada de Ifá e sua importância litúrgica. JSON: { "yorubaName": "...", "scientificName": "...", "commonName": "...", "spiritualUse": "...", "oduReference": "...", "imageUrl": "" }` }]
-        });
-        return JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}"));
-    } catch(e) { return { yorubaName: "Ewe", scientificName: "N/A", commonName: "N/A", spiritualUse: "Erro.", oduReference: "", imageUrl: "" }; }
+        const raw = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Identifique uma erva sagrada de Ifá. JSON: { "yorubaName": "...", "scientificName": "...", "commonName": "...", "spiritualUse": "...", "oduReference": "", "imageUrl": "" }` }
+        ], true, 2000, 0.3);
+        return JSON.parse(cleanJson(raw));
+    } catch (e) {
+        return { yorubaName: "Ewe", scientificName: "N/A", commonName: "N/A", spiritualUse: "Erro.", oduReference: "", imageUrl: "" };
+    }
 };
 
 export const searchAjogunRemedy = async (query: string, lang: string) => {
-    if (!ai) initializeAI();
     try {
-        const res = await ai!.chat.completions.create({
-            model: "llama-3.1-8b-instant",
-            response_format: { type: "json_object" },
-            messages: [{ role: "user", content: `Babalawo. Diagnóstico de Ajogun para: "${query}". JSON: { "ajogunName": "...", "spiritualCause": "...", "suggestedRemedy": "..." }` }]
-        });
-        return JSON.parse(cleanJson(res.choices[0]?.message?.content || "{}"));
-    } catch(e) { return { ajogunName: "...", spiritualCause: "...", suggestedRemedy: "..." }; }
+        const raw = await callGroqProxy([
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: `Diagnóstico de Ajogun para: "${query}". JSON: { "ajogunName": "...", "spiritualCause": "...", "suggestedRemedy": "..." }` }
+        ], true, 2000, 0.3);
+        return JSON.parse(cleanJson(raw));
+    } catch (e) {
+        return { ajogunName: "...", spiritualCause: "...", suggestedRemedy: "..." };
+    }
 };
 
 export const analyzeFace = async (imageBase64: string, lang: string) => ({ emotionalState: "Análise indisponível.", oriDiagnosis: "...", recommendation: "..." });
@@ -231,5 +228,5 @@ export const analyzeAnimalSymbolism = async (imageBase64: string, lang: string) 
 export const fetchOriki = async (query: string, lang: string) => ({ title: query, yoruba: "...", translation: "..." });
 export const analyzeOpeleImage = async (b64: string) => ({ rightLeg: ['open','open','open','open'] as any, leftLeg: ['open','open','open','open'] as any });
 export const fetchLibraryAkose = async (q: string, l: string) => ({ results: [] });
-export const hasValidKey = () => !!ai;
-export const setManualKey = (k: string) => { localStorage.setItem('ifa_manual_key', k); initializeAI(); };
+export const hasValidKey = () => true;
+export const setManualKey = (k: string) => {};
