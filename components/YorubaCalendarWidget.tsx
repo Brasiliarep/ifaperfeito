@@ -74,54 +74,49 @@ const YorubaCalendarWidget: React.FC<Props> = ({ onOpenIgbadu }) => {
     };
 
     return (
-        <div className="bg-[#1a1510] border border-[#5D4037] rounded-xl w-full shadow-lg relative group hover:border-[#D4AF37] transition-colors overflow-hidden">
+        <div className="bg-[#1a1510] border border-[#5D4037] rounded-xl p-4 w-full max-w-md mx-auto mb-8 shadow-lg relative overflow-hidden group hover:border-[#D4AF37] transition-colors">
             <div className="absolute inset-0 opacity-5 bg-[url('https://www.transparenttextures.com/patterns/wood-pattern.png')] pointer-events-none"></div>
             
-            {/* Header: title + moon/date */}
-            <div className="flex items-center justify-between px-3 pt-3">
-                <div className="flex items-center gap-1 text-[#a8a29e] text-[9px] uppercase tracking-widest font-medium">
-                    <Calendar size={10} />
+            <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2 text-[#a8a29e] text-xs uppercase tracking-widest">
+                    <Calendar size={14} />
                     <span>Calendário Litúrgico</span>
                 </div>
-                <div className="flex items-center gap-1">
-                    <div className="flex items-center gap-0.5 bg-white/10 px-1 py-0.5 rounded-full" title="Fase da Lua Aproximada">
-                        {moonPhase.icon} <span className="uppercase text-[8px] text-[#a8a29e] leading-none">{moonPhase.name}</span>
+                <div className="text-[#a8a29e] text-xs flex items-center gap-2">
+                    <div className="flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-full" title="Fase da Lua Aproximada">
+                        {moonPhase.icon} <span className="uppercase text-[10px]">{moonPhase.name}</span>
                     </div>
-                    <span className="text-[9px] text-[#a8a29e] leading-none">{date.toLocaleDateString()}</span>
+                    {date.toLocaleDateString()}
                 </div>
             </div>
 
-            {/* Day name + greeting */}
-            <div className="px-3 pt-2.5 pb-1.5">
-                <h3 className={`text-base sm:text-lg font-serif font-bold ${info.color} drop-shadow-md leading-tight`}>
-                    {info.name}
-                </h3>
-                <p className="text-[#e5e5e5] text-xs italic opacity-80 mt-0.5 leading-snug">"{info.greeting}"</p>
-            </div>
-
-            {/* Market day + buttons row */}
-            <div className="flex items-center justify-between px-3 pb-1">
-                <p className="text-[9px] text-ifa-gold flex items-center gap-1 leading-none"><ShoppingBag size={7}/> {marketDay}</p>
-                <div className="flex gap-1 shrink-0">
-                    {onOpenIgbadu && (
-                        <button onClick={onOpenIgbadu} className="text-[8px] flex items-center gap-0.5 text-ifa-base bg-ifa-gold border border-ifa-gold px-1.5 py-0.5 rounded hover:bg-white transition-colors leading-none" title="Abrir Igbadu">
-                            <Hexagon size={6} /> Igbadu
+            <div className="flex items-center justify-between">
+                <div>
+                    <h3 className={`text-2xl font-serif font-bold ${info.color} mb-1 drop-shadow-md`}>
+                        {info.name}
+                    </h3>
+                    <p className="text-[#e5e5e5] text-sm italic opacity-80">"{info.greeting}"</p>
+                    <p className="text-xs text-ifa-gold flex items-center gap-1 mt-1"><ShoppingBag size={10}/> {marketDay}</p>
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                    <div className="flex gap-1 justify-end flex-wrap max-w-[120px]">
+                        {info.orishas.map(o => (
+                            <span key={o} className="bg-[#5D4037]/50 px-2 py-0.5 rounded text-[10px] text-[#F5F5DC] border border-[#5D4037]">
+                                {o}
+                            </span>
+                        ))}
+                    </div>
+                    
+                    <div className="flex gap-2">
+                        {onOpenIgbadu && (
+                            <button onClick={onOpenIgbadu} className="text-[10px] flex items-center gap-1 text-ifa-base bg-ifa-gold border border-ifa-gold px-2 py-1 rounded hover:bg-white transition-colors" title="Abrir Igbadu">
+                                <Hexagon size={10} /> Igbadu
+                            </button>
+                        )}
+                        <button onClick={addToCalendar} className="text-[10px] flex items-center gap-1 text-ifa-gold border border-ifa-gold/30 px-2 py-1 rounded hover:bg-ifa-gold hover:text-black transition-colors" title="Sincronizar Ojo Awo">
+                            <Download size={10} /> Sync
                         </button>
-                    )}
-                    <button onClick={addToCalendar} className="text-[8px] flex items-center gap-0.5 text-ifa-gold border border-ifa-gold/30 px-1.5 py-0.5 rounded hover:bg-ifa-gold hover:text-black transition-colors leading-none" title="Sincronizar Ojo Awo">
-                        <Download size={6} /> Sync
-                    </button>
-                </div>
-            </div>
-
-            {/* Orixá badges — right-aligned below buttons */}
-            <div className="flex justify-end px-3 pb-3">
-                <div className="flex flex-wrap gap-1 justify-end" style={{ maxWidth: 140 }}>
-                    {info.orishas.map(o => (
-                        <span key={o} className="bg-[#5D4037]/50 px-1.5 py-[2px] rounded text-[8px] text-[#F5F5DC] border border-[#5D4037] leading-tight whitespace-nowrap">
-                            {o}
-                        </span>
-                    ))}
+                    </div>
                 </div>
             </div>
         </div>

@@ -9,6 +9,7 @@ type Step = 'ritual_start' | 'ritual_earth' | 'ritual_prayer' | 'divination' | '
 const IkinDivination = ({ onBack }: { onBack: () => void }) => {
     const [step, setStep] = useState<Step>('ritual_start');
     const [marks, setMarks] = useState<Mark[]>([]);
+    const [validMarks, setValidMarks] = useState<Mark[]>([]); // Marca apenas I ou II (não null)
     const [message, setMessage] = useState("Segure os 16 Ikins na mão esquerda.");
     const [animating, setAnimating] = useState(false);
 
@@ -40,8 +41,8 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
     };
 
     const graspIkin = () => {
-        if (marks.length >= 8) return;
-        
+        if (validMarks.length >= 8) return;
+
         playShakeSound();
         setAnimating(true);
         setMessage("Ifá n lu! (Batendo os Ikins)...");
@@ -72,12 +73,16 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
 
             if (resultMark) {
                 setMarks(prev => [...prev, resultMark]);
+                setValidMarks(prev => [...prev, resultMark]);
+            } else {
+                setMarks(prev => [...prev, null]);
             }
         }, 1500);
     };
 
     const reset = () => {
         setMarks([]);
+        setValidMarks([]);
         setMessage("Segure os 16 Ikins na mão esquerda.");
         setStep('ritual_start');
     };
@@ -157,162 +162,46 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
     }
 
     return (
-        <div className="flex flex-col items-center h-full animate-fade-in pt-4 w-full max-w-lg mx-auto pb-8">
-            <div className="w-full flex justify-between items-center mb-4 px-4">
+        <div className="flex flex-col items-center h-full animate-fade-in pt-8 md:pt-4 w-full max-w-lg mx-auto">
+            <div className="w-full flex justify-between items-center mb-6 px-4">
                 <button onClick={onBack} className="p-2 rounded-full hover:bg-ifa-gold/10"><ArrowLeft /></button>
-                <h2 className="text-xl font-serif text-ifa-gold flex items-center gap-2"><Sparkles size={18}/> Ikin Ifá</h2>
+                <h2 className="text-xl font-serif text-ifa-gold flex items-center gap-2"><Sparkles size={18}/> Ikin Ifá (Sagrado)</h2>
                 <div className="w-8"></div>
             </div>
 
-            {/* === CONTADOR DE IKINS NA MÃO === */}
-            <div className="w-full max-w-md px-4 mb-5">
-                <div
-                    style={{
-                        background: 'radial-gradient(ellipse at 30% 25%, #3d2410 0%, #1e0e05 100%)',
-                        border: '2px solid rgba(180,130,40,0.35)',
-                        borderRadius: '18px',
-                        padding: '16px 20px',
-                        boxShadow: 'inset 0 0 30px rgba(0,0,0,0.6), 0 4px 20px rgba(0,0,0,0.5)',
-                    }}
-                >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <Hand size={28} style={{ color: '#C49E30' }} />
-                            <div>
-                                <p style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(180,140,50,0.7)', margin: 0 }}>Ikins na Mão</p>
-                                <p style={{ fontSize: '28px', fontFamily: 'serif', fontWeight: 700, color: '#e2b84a', lineHeight: 1, margin: 0 }}>
-                                    {16 - marks.length}
-                                    <span style={{ fontSize: '14px', color: 'rgba(180,140,50,0.5)', marginLeft: '4px' }}>/ 16</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div style={{ textAlign: 'right' }}>
-                            <p style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(180,140,50,0.7)', margin: 0 }}>Jogadas</p>
-                            <p style={{ fontSize: '28px', fontFamily: 'serif', fontWeight: 700, color: '#e2b84a', lineHeight: 1, margin: 0 }}>{marks.length}<span style={{ fontSize: '14px', color: 'rgba(180,140,50,0.5)', marginLeft: '4px' }}>/8</span></p>
-                        </div>
-                    </div>
-
-                    {/* Grade visual de nozes */}
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center' }}>
-                        {Array.from({ length: 16 }).map((_, i) => {
-                            const used = i < marks.length; // nozes já usadas (jogadas)
-                            return (
-                                <div
-                                    key={i}
-                                    style={{
-                                        width: '26px',
-                                        height: '26px',
-                                        borderRadius: '50%',
-                                        background: used
-                                            ? 'radial-gradient(circle at 35% 30%, #3a2010 0%, #1a0c04 100%)'
-                                            : 'radial-gradient(circle at 35% 30%, #6b4220 0%, #3e2210 60%, #1e0e05 100%)',
-                                        border: used
-                                            ? '1.5px solid rgba(80,50,15,0.4)'
-                                            : '1.5px solid rgba(160,110,40,0.6)',
-                                        boxShadow: used
-                                            ? 'none'
-                                            : 'inset 0 2px 4px rgba(255,200,100,0.15), 0 2px 4px rgba(0,0,0,0.5)',
-                                        opacity: used ? 0.25 : 1,
-                                        transition: 'all 0.3s ease',
-                                        position: 'relative',
-                                        overflow: 'hidden',
-                                    }}
-                                >
-                                    {!used && (
-                                        <div style={{
-                                            position: 'absolute', top: '15%', left: '20%',
-                                            width: '30%', height: '25%',
-                                            background: 'rgba(255,220,150,0.3)',
-                                            borderRadius: '50%',
-                                        }} />
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            </div>
-
-            {/* === OPON (TABULEIRO DE MARCAS) === */}
-            <div
-                style={{
-                    width: 'min(320px, 88vw)',
-                    height: 'min(320px, 88vw)',
-                    borderRadius: '50%',
-                    background: 'radial-gradient(ellipse at 32% 28%, #5c2e14 0%, #2a1008 45%, #130703 100%)',
-                    boxShadow: '0 16px 48px rgba(0,0,0,0.9), inset 0 0 50px rgba(0,0,0,0.7)',
-                    border: '3px solid rgba(100,60,20,0.4)',
-                    position: 'relative',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: '20px',
-                }}
-            >
-                {/* Groove ring */}
-                <div style={{
-                    position: 'absolute', inset: '8px', borderRadius: '50%',
-                    border: '2px solid rgba(150,95,35,0.2)',
-                    boxShadow: 'inset 0 0 20px rgba(0,0,0,0.5)',
-                }} />
-                {/* Iyerosun glow */}
-                <div style={{
-                    position: 'absolute', inset: '20%', borderRadius: '50%',
-                    background: 'radial-gradient(ellipse, rgba(210,170,85,0.12) 0%, transparent 75%)',
-                    filter: 'blur(10px)',
-                    pointerEvents: 'none',
-                }} />
-
-                {/* Marks Grid — 2 legs x 4 marks */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px', zIndex: 10 }}>
-                    {/* Leg Esquerda (marks 0-3) */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
-                        <p style={{ fontSize: '8px', textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(180,140,50,0.4)', textAlign: 'right', margin: '0 0 2px 0' }}>Ọtún</p>
+            {/* Opon Tray Visual */}
+            <div className="w-64 h-64 md:w-80 md:h-80 rounded-full bg-[#D2B48C] border-8 border-[#5D4037] relative flex items-center justify-center shadow-2xl mb-8">
+                <div className="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/wood-pattern.png')] rounded-full"></div>
+                <div className="absolute top-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-[#5D4037] rounded-full opacity-50"></div> {/* Eshu Face */}
+                
+                {/* Marks Grid - Right to Left reading */}
+                <div className="grid grid-cols-2 gap-x-16 gap-y-4 z-10 w-full px-12">
+                    {/* Right Leg (Mão Direita - 1, 2, 3, 4) */}
+                    <div className="flex flex-col gap-3 items-end">
                         {[0, 1, 2, 3].map(i => (
-                            <div key={i} style={{ width: '52px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+                            <div key={`r-${i}`} className="h-8 flex items-center justify-end w-full">
                                 {marks[i] ? (
-                                    <div style={{ display: 'flex', gap: marks[i] === 'II' ? '8px' : '0', alignItems: 'center' }}>
-                                        <div style={{
-                                            width: '11px', height: '44px', borderRadius: '6px',
-                                            background: 'linear-gradient(180deg, #c8a428 0%, #f0d060 40%, #fae880 55%, #d4aa30 80%, #8a6010 100%)',
-                                            boxShadow: '0 0 10px rgba(220,180,50,0.6), inset 0 2px 5px rgba(255,255,200,0.3)',
-                                            border: '1.5px solid rgba(100,72,8,0.6)',
-                                        }} />
-                                        {marks[i] === 'II' && <div style={{
-                                            width: '11px', height: '44px', borderRadius: '6px',
-                                            background: 'linear-gradient(180deg, #c8a428 0%, #f0d060 40%, #fae880 55%, #d4aa30 80%, #8a6010 100%)',
-                                            boxShadow: '0 0 10px rgba(220,180,50,0.6), inset 0 2px 5px rgba(255,255,200,0.3)',
-                                            border: '1.5px solid rgba(100,72,8,0.6)',
-                                        }} />}
+                                    <div className="flex justify-end gap-1">
+                                        <div className="w-3 h-8 bg-[#3E2723] rounded-full shadow-inner"></div>
+                                        {marks[i] === 'II' && <div className="w-3 h-8 bg-[#3E2723] rounded-full shadow-inner"></div>}
                                     </div>
                                 ) : (
-                                    <div style={{ width: '28px', height: '44px', borderRadius: '4px', border: '1px dashed rgba(150,110,40,0.2)', opacity: 0.5 }} />
+                                    <span className="w-2 h-2 bg-[#3E2723]/20 rounded-full"></span>
                                 )}
                             </div>
                         ))}
                     </div>
-                    {/* Leg Direita (marks 4-7) */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
-                        <p style={{ fontSize: '8px', textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(180,140,50,0.4)', margin: '0 0 2px 0' }}>Òsì</p>
-                        {[4, 5, 6, 7].map(i => (
-                            <div key={i} style={{ width: '52px', height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
+                    {/* Left Leg (Mão Esquerda - 5, 6, 7, 8) */}
+                    <div className="flex flex-col gap-3 items-start">
+                         {[4, 5, 6, 7].map(i => (
+                            <div key={`l-${i}`} className="h-8 flex items-center justify-start w-full">
                                 {marks[i] ? (
-                                    <div style={{ display: 'flex', gap: marks[i] === 'II' ? '8px' : '0', alignItems: 'center' }}>
-                                        <div style={{
-                                            width: '11px', height: '44px', borderRadius: '6px',
-                                            background: 'linear-gradient(180deg, #c8a428 0%, #f0d060 40%, #fae880 55%, #d4aa30 80%, #8a6010 100%)',
-                                            boxShadow: '0 0 10px rgba(220,180,50,0.6), inset 0 2px 5px rgba(255,255,200,0.3)',
-                                            border: '1.5px solid rgba(100,72,8,0.6)',
-                                        }} />
-                                        {marks[i] === 'II' && <div style={{
-                                            width: '11px', height: '44px', borderRadius: '6px',
-                                            background: 'linear-gradient(180deg, #c8a428 0%, #f0d060 40%, #fae880 55%, #d4aa30 80%, #8a6010 100%)',
-                                            boxShadow: '0 0 10px rgba(220,180,50,0.6), inset 0 2px 5px rgba(255,255,200,0.3)',
-                                            border: '1.5px solid rgba(100,72,8,0.6)',
-                                        }} />}
+                                    <div className="flex justify-start gap-1">
+                                        <div className="w-3 h-8 bg-[#3E2723] rounded-full shadow-inner"></div>
+                                        {marks[i] === 'II' && <div className="w-3 h-8 bg-[#3E2723] rounded-full shadow-inner"></div>}
                                     </div>
                                 ) : (
-                                    <div style={{ width: '28px', height: '44px', borderRadius: '4px', border: '1px dashed rgba(150,110,40,0.2)', opacity: 0.5 }} />
+                                    <span className="w-2 h-2 bg-[#3E2723]/20 rounded-full"></span>
                                 )}
                             </div>
                         ))}
@@ -326,8 +215,8 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
                 </p>
             </div>
 
-            {marks.length < 8 ? (
-                <button 
+            {validMarks.length < 8 ? (
+                <button
                     onClick={graspIkin}
                     disabled={animating}
                     className={`w-32 h-32 rounded-full bg-ifa-wood border-4 border-ifa-gold flex flex-col items-center justify-center shadow-[0_0_30px_rgba(212,175,55,0.4)] active:scale-95 transition-transform hover:bg-[#4E342E] ${animating ? 'animate-shake cursor-wait' : ''}`}
