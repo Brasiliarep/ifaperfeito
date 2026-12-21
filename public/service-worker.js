@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ifa-guia-mu683eno';
+const CACHE_NAME = 'ifa-guia-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -30,38 +30,37 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
-
-  // Only handle GET requests from our origin
-  if (request.method !== 'GET' || !url.origin.startsWith(self.location.origin)) {
+  // Skip cross-origin requests
+  if (!event.request.url.startsWith(self.location.origin)) {
     return;
   }
 
   // For navigation requests (HTML), use Network First, falling back to Cache
-  if (request.mode === 'navigate') {
+  if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .catch(() => caches.match('/index.html'))
+      fetch(event.request)
+        .catch(() => {
+          return caches.match('/index.html');
+        })
     );
     return;
   }
 
   // For other requests (JS, CSS, Images), use Stale-While-Revalidate
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request).then((networkResponse) => {
+    caches.match(event.request).then((cachedResponse) => {
+      const fetchPromise = fetch(event.request).then((networkResponse) => {
+        // Update cache with new version
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const cloned = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, cloned));
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+                cache.put(event.request, responseToCache);
+            });
         }
         return networkResponse;
-      }).catch(() => {
-        return cachedResponse || new Response('Offline', { status: 503 });
       });
+      // Return cached response immediately if available, otherwise wait for network
       return cachedResponse || fetchPromise;
-    }).catch(() => {
-      return fetch(request).catch(() => new Response('Offline', { status: 503 }));
     })
   );
 });

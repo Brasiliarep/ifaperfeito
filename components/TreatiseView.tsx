@@ -1,228 +1,57 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { TREATISE_CHAPTERS } from '../data/treatiseData';
 
-interface TreatiseViewProps {
-    onBack: () => void;
-}
+import React, { useState } from 'react';
+import { ArrowLeft, BookOpen, Search, ChevronRight, ChevronLeft } from 'lucide-react';
 
-const SECTION_LABELS: Record<string, string> = {
-    intro: '📖 Introdução',
-    meji: '🔮 Odù Meji',
-    appendix: '📚 Apêndices',
-};
+const CHAPTERS = [
+    { title: "Prefácio & Introdução", content: "Desvendando os Segredos de Ifá...\n\nIfá é o sistema esotérico de adivinhação e religião do povo Yoruba. Baseia-se em um corpus literário chamado Odu Ifá. Orunmila é o Orixá da Sabedoria e da Adivinhação. Ele esteve presente quando Olodumare criou o universo e, portanto, conhece o destino de todas as coisas.\n\nEste tratado visa compilar os ensinamentos sagrados para o Babalawo moderno." },
+    { title: "Parte I: Ejiogbe", content: "Baba Ejiogbe alalekun moni lekun...\n\nEste é o primeiro Odu-Ifá e assinala o início de tudo. Representa o nascimento, a luz, a verdade e o caminho aberto. É o Odu da vida e da morte, do dia e da noite. Ele traz a mensagem de que a verdade sempre prevalecerá.\n\nReza:\n'Ejiogbe ni o gbe mi leke. Ki n ma subu, ki n ma yin.' (É Ejiogbe que me eleva. Que eu não caia, que eu não vacile)." },
+    { title: "Parte II: Oyeku Meji", content: "Baba Oyeku Meji ariké madawá ejó Ogun...\n\nOyeku Meji é o segundo Odu na ordem de chegada. Ele representa a noite, o fim dos ciclos, a ancestralidade e a sabedoria oculta na escuridão. É o oposto de Ejiogbe. Enquanto Ejiogbe é a luz do sol, Oyeku é a lua e as estrelas.\n\nEste Odu avisa sobre a necessidade de respeitar os mais velhos e os mortos (Egun)." },
+    { title: "Parte III: Iwori Meji", content: "Iwori Meji iguí iguí, miyo miyo...\n\nEste é um Odu masculino, filho de Tehitana. Representa o chacal, a visão, a clareza mental e a análise profunda. Fala sobre ver o que está escondido na mata.\n\nFala sobre transformação e a necessidade de examinar o caráter das pessoas ao redor." },
+    { title: "Parte IV: Odi Meji", content: "Odi Meji axama, arumá...\n\nOdi Meji é um Odu feminino, filho de Orunmilá e Ologboro. Representa o fechamento, a proteção, a defesa e o útero. É o Odu da fertilidade e do renascimento, mas também do bloqueio se não for propiciado corretamente.\n\nFala sobre a necessidade de proteger a casa e a família." },
+    { title: "Parte V: Irosun Meji", content: "Irosun Meji, o sonido da memória.\n\nFala sobre o sangue, a linhagem genética e a necessidade de sacrifício para manter a ordem. É o Odu das covas no chão (Irosun = pó vermelho).\n\nAvisa sobre perdas financeiras e problemas de saúde ligados ao sangue." },
+    { title: "Parte VI: Owonrin Meji", content: "Owonrin, a cabeça do caos.\n\nFala sobre acidentes inesperados e reviravoltas do destino. É o Odu da falta de moderação. Tudo que vem rápido, vai rápido.\n\nConselho: Calma e paciência são essenciais." },
+    { title: "Parte VII: Obara Meji", content: "Obara Meji, o Rei Rico.\n\nFala sobre prosperidade que vem após a dúvida e a incerteza. A história da abóbora que guardava riquezas. É o Odu do comércio e da fala.\n\nA língua pode salvar ou condenar." },
+    { title: "Parte VIII: Okanran Meji", content: "Okanran, o problemático.\n\nFala sobre disputas, justiça e problemas legais. É o Odu de Xangô e Exu. Representa o 'Não' que precisa ser transformado em 'Sim' através do Ebó.\n\nCuidado com brigas de rua." }
+];
 
-const SECTION_ORDER = ['intro', 'meji', 'appendix'];
+const TreatiseView = ({ onBack }: { onBack: () => void }) => {
+    const [currentChapter, setCurrentChapter] = useState(0);
 
-export const TreatiseView: React.FC<TreatiseViewProps> = ({ onBack }) => {
-    const [activeId, setActiveId] = useState<string>('prefacio');
-    const [search, setSearch] = useState('');
-    const [sidebarOpen, setSidebarOpen] = useState(true);
-    const contentRef = useRef<HTMLDivElement>(null);
+    const nextChapter = () => {
+        if (currentChapter < CHAPTERS.length - 1) setCurrentChapter(prev => prev + 1);
+    };
 
-    const filtered = useMemo(() => {
-        if (!search.trim()) return TREATISE_CHAPTERS;
-        const q = search.toLowerCase();
-        return TREATISE_CHAPTERS.filter(
-            c =>
-                c.title.toLowerCase().includes(q) ||
-                (c.subtitle || '').toLowerCase().includes(q) ||
-                c.content.toLowerCase().includes(q)
-        );
-    }, [search]);
-
-    const activeChapter = TREATISE_CHAPTERS.find(c => c.id === activeId) || TREATISE_CHAPTERS[0];
-
-    const grouped = useMemo(() => {
-        return SECTION_ORDER.map(sec => ({
-            section: sec,
-            label: SECTION_LABELS[sec],
-            chapters: filtered.filter(c => c.section === sec),
-        })).filter(g => g.chapters.length > 0);
-    }, [filtered]);
-
-    useEffect(() => {
-        if (contentRef.current) contentRef.current.scrollTop = 0;
-    }, [activeId]);
-
-    const mejiList = TREATISE_CHAPTERS.filter(c => c.section === 'meji');
-    const currentIdx = mejiList.findIndex(c => c.id === activeId);
-    const prevChapter = currentIdx > 0 ? mejiList[currentIdx - 1] : null;
-    const nextChapter = currentIdx >= 0 && currentIdx < mejiList.length - 1 ? mejiList[currentIdx + 1] : null;
-
-    const formatContent = (text: string) => {
-        return text.split('\n').map((line, i) => {
-            if (line.startsWith('━━━') && line.endsWith('━━━')) {
-                const inner = line.replace(/━━━\s?/g, '').replace(/\s?━━━/g, '').trim();
-                return (
-                    <div key={i} className="flex items-center gap-2 my-4">
-                        <div className="flex-1 h-px bg-ifa-gold opacity-40" />
-                        <span className="text-ifa-gold font-serif text-xs tracking-widest uppercase">{inner}</span>
-                        <div className="flex-1 h-px bg-ifa-gold opacity-40" />
-                    </div>
-                );
-            }
-            if (line.startsWith('•')) {
-                return (
-                    <div key={i} className="flex gap-2 my-1 text-ifa-text-light text-sm leading-relaxed pl-2">
-                        <span className="text-ifa-gold mt-0.5 flex-shrink-0">•</span>
-                        <span>{line.slice(1).trim()}</span>
-                    </div>
-                );
-            }
-            if (line.match(/^[A-ZÉÁÍÓÚÀÂÊÔÃÕÜ –—]{6,}$/) && !line.startsWith('•')) {
-                return <div key={i} className="text-ifa-gold font-serif font-bold text-base mt-5 mb-1 tracking-wide">{line}</div>;
-            }
-            if (line.startsWith('"') && line.endsWith('"') && line.length > 20) {
-                return (
-                    <div key={i} className="border-l-2 border-ifa-gold pl-4 my-3 italic text-ifa-text-light text-sm opacity-90 leading-relaxed">
-                        {line}
-                    </div>
-                );
-            }
-            if (line.trim() === '') return <div key={i} className="h-2" />;
-            return <p key={i} className="text-ifa-text-light text-sm leading-relaxed my-1">{line}</p>;
-        });
+    const prevChapter = () => {
+        if (currentChapter > 0) setCurrentChapter(prev => prev - 1);
     };
 
     return (
-        <div className="flex flex-col h-screen bg-ifa-base text-ifa-text" style={{ fontFamily: 'Lato, sans-serif' }}>
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-ifa-border bg-ifa-base-dark flex-shrink-0">
-                <button
-                    onClick={onBack}
-                    className="flex items-center gap-1 text-ifa-gold text-sm font-bold hover:opacity-80 transition-opacity"
-                >
-                    ← Voltar
-                </button>
-
-                <div className="flex items-center gap-2 text-center flex-1 mx-4">
-                    <span className="text-xl">📜</span>
-                    <div className="min-w-0">
-                        <div className="text-ifa-gold font-serif font-bold text-sm truncate">Tratado de Ifá — Corpus Completo</div>
-                        <div className="text-ifa-neutral text-xs truncate">16 Odù Meji · Cosmologia · Filosofia · Glossário</div>
-                    </div>
-                </div>
-
-                <button
-                    onClick={() => setSidebarOpen(!sidebarOpen)}
-                    className="text-ifa-neutral text-xs hover:text-ifa-gold transition-colors flex-shrink-0"
-                >
-                    {sidebarOpen ? '◀ Fechar' : '▶ Índice'}
-                </button>
+        <div className="min-h-screen bg-[#F5F5DC] text-[#3E2723] flex flex-col">
+            {/* Header with Safe Area Padding */}
+            <div className="bg-[#3E2723] text-[#F5F5DC] p-4 pt-12 flex items-center justify-between sticky top-0 z-10 shadow-md">
+                <button onClick={onBack} className="p-2 hover:bg-white/10 rounded-full"><ArrowLeft /></button>
+                <h1 className="text-lg font-serif font-bold truncate">Tratado de Ifá (Corpus)</h1>
+                <div className="w-10"></div>
             </div>
 
-            {/* Body */}
-            <div className="flex flex-1 overflow-hidden">
-                {/* Sidebar */}
-                {sidebarOpen && (
-                    <div className="w-64 flex-shrink-0 bg-ifa-base-dark border-r border-ifa-border flex flex-col overflow-hidden">
-                        {/* Search */}
-                        <div className="p-3 border-b border-ifa-border">
-                            <div className="relative">
-                                <span className="absolute left-2 top-1/2 -translate-y-1/2 text-ifa-neutral text-xs">🔍</span>
-                                <input
-                                    className="w-full bg-ifa-surface border border-ifa-border rounded pl-7 pr-6 py-1.5 text-xs text-ifa-text placeholder-ifa-neutral focus:outline-none focus:border-ifa-gold"
-                                    placeholder="Buscar no Corpus..."
-                                    value={search}
-                                    onChange={e => setSearch(e.target.value)}
-                                />
-                                {search && (
-                                    <button
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-ifa-neutral hover:text-ifa-text text-xs"
-                                        onClick={() => setSearch('')}
-                                    >✕</button>
-                                )}
-                            </div>
-                        </div>
+            {/* Controls */}
+            <div className="p-4 bg-[#D2B48C]/30 border-b border-[#8D6E63] flex justify-between items-center sticky top-[88px] z-10 backdrop-blur-sm">
+                <button onClick={prevChapter} disabled={currentChapter === 0} className="p-2 rounded hover:bg-black/10 disabled:opacity-30"><ChevronLeft /></button>
+                <span className="font-bold text-xs uppercase tracking-wide truncate max-w-[200px] text-center">{CHAPTERS[currentChapter].title}</span>
+                <button onClick={nextChapter} disabled={currentChapter === CHAPTERS.length - 1} className="p-2 rounded hover:bg-black/10 disabled:opacity-30"><ChevronRight /></button>
+            </div>
 
-                        {/* Nav */}
-                        <div className="flex-1 overflow-y-auto py-2">
-                            {grouped.map(g => (
-                                <div key={g.section} className="mb-2">
-                                    <div className="px-3 py-1.5 text-ifa-gold text-xs font-bold tracking-widest uppercase opacity-70">
-                                        {g.label}
-                                    </div>
-                                    {g.chapters.map(ch => (
-                                        <button
-                                            key={ch.id}
-                                            onClick={() => { setActiveId(ch.id); setSearch(''); }}
-                                            className={`w-full text-left px-3 py-2 transition-colors ${activeId === ch.id
-                                                    ? 'bg-ifa-wood text-ifa-gold border-l-2 border-ifa-gold'
-                                                    : 'text-ifa-text-light hover:bg-ifa-surface hover:text-ifa-gold border-l-2 border-transparent'
-                                                }`}
-                                        >
-                                            <div className="text-xs font-medium leading-tight truncate">
-                                                {ch.title.split('—')[0].trim()}
-                                            </div>
-                                            {ch.subtitle && (
-                                                <div className="text-ifa-neutral text-xs leading-tight truncate mt-0.5 opacity-70">
-                                                    {ch.subtitle.length > 38 ? ch.subtitle.slice(0, 38) + '…' : ch.subtitle}
-                                                </div>
-                                            )}
-                                        </button>
-                                    ))}
-                                </div>
-                            ))}
-
-                            {filtered.length === 0 && (
-                                <div className="px-4 py-6 text-ifa-neutral text-xs text-center">
-                                    Nenhum resultado para "{search}"
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                )}
-
-                {/* Main Content */}
-                <div className="flex-1 overflow-y-auto" ref={contentRef}>
-                    <div className="max-w-3xl mx-auto px-6 py-8">
-                        {/* Chapter Header */}
-                        <div className="mb-6 pb-4 border-b border-ifa-border">
-                            <div className="text-ifa-neutral text-xs tracking-widest uppercase mb-2">
-                                {SECTION_LABELS[activeChapter.section]}
-                            </div>
-                            <h1 className="text-ifa-gold font-serif text-2xl font-bold leading-tight mb-1">
-                                {activeChapter.title}
-                            </h1>
-                            {activeChapter.subtitle && (
-                                <div className="text-ifa-neutral text-sm italic">{activeChapter.subtitle}</div>
-                            )}
-                        </div>
-
-                        {/* Chapter Content */}
-                        <div className="space-y-0.5">
-                            {formatContent(activeChapter.content)}
-                        </div>
-
-                        {/* Chapter Navigation (Meji only) */}
-                        {activeChapter.section === 'meji' && (
-                            <div className="flex justify-between mt-10 pt-6 border-t border-ifa-border">
-                                {prevChapter ? (
-                                    <button
-                                        onClick={() => setActiveId(prevChapter.id)}
-                                        className="flex items-center gap-2 text-ifa-gold text-xs hover:opacity-70 transition-opacity"
-                                    >
-                                        <span>←</span>
-                                        <span>{prevChapter.title.split('—')[0].trim()}</span>
-                                    </button>
-                                ) : <div />}
-                                {nextChapter && (
-                                    <button
-                                        onClick={() => setActiveId(nextChapter.id)}
-                                        className="flex items-center gap-2 text-ifa-gold text-xs hover:opacity-70 transition-opacity"
-                                    >
-                                        <span>{nextChapter.title.split('—')[0].trim()}</span>
-                                        <span>→</span>
-                                    </button>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Sacred Footer */}
-                        <div className="mt-12 pt-6 border-t border-ifa-border text-center">
-                            <div className="text-ifa-gold font-serif text-sm opacity-60">✦ Iboru, Iboya, Iboshishe ✦</div>
-                            <div className="text-ifa-neutral text-xs mt-1 opacity-40">Ase o</div>
-                        </div>
+            {/* Content */}
+            <div className="flex-grow p-6 md:p-12 overflow-y-auto font-serif leading-loose text-lg max-w-3xl mx-auto w-full pb-24">
+                <h2 className="text-3xl font-bold mb-8 text-[#5D4037] border-b-2 border-[#5D4037] pb-2 inline-block">
+                    {CHAPTERS[currentChapter].title}
+                </h2>
+                
+                <div className="whitespace-pre-line text-justify text-[#2E150F]">
+                    {CHAPTERS[currentChapter].content}
+                    
+                    <div className="mt-12 p-6 bg-[#D2B48C]/20 border-l-4 border-[#5D4037] italic text-sm text-gray-600">
+                        <strong>Nota do Arquivo:</strong> Esta é uma versão digital condensada do Tratado. Para a versão completa em PDF (5000+ páginas), consulte a biblioteca física do templo ou solicite o acesso ao acervo restrito do Babalawo.
                     </div>
                 </div>
             </div>

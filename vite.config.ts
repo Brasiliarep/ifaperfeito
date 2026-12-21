@@ -1,36 +1,23 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
 
-export default defineConfig(() => ({
-  base: './',
-  plugins: [react()],
-  build: {
-    outDir: 'dist',
-    sourcemap: false,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('src/data/encyclopedia')) {
-            return 'encyclopedia';
-          }
-        }
-      }
+import { defineConfig, loadEnv } from 'vite'
+import react from '@vitejs/plugin-react'
+
+// https://vitejs.dev/config/
+export default defineConfig(({ mode }) => {
+  // Cast process to any to avoid "Property 'cwd' does not exist on type 'Process'" error
+  const env = loadEnv(mode, (process as any).cwd(), '');
+
+  return {
+    base: './', // Crucial for mobile apps to load assets correctly
+    plugins: [react()],
+    build: {
+      outDir: 'dist',
+      sourcemap: false
+    },
+    define: {
+      // Passa a chave se existir, senão passa string vazia. Não quebra o build.
+      'process.env.API_KEY': JSON.stringify(env.API_KEY || ""),
+      'process.env': {}
     }
-  },
-  define: {
-    'process.env': {},
-  },
-  server: {
-    port: 3001,
-    proxy: {
-      '/api/nvidia': {
-        target: 'https://integrate.api.nvidia.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/nvidia/, '')
-      },
-    },
-    headers: {
-      'Content-Security-Policy': "default-src * 'self' data: blob:; script-src * 'unsafe-inline' 'unsafe-eval'; style-src * 'unsafe-inline'; img-src * data:; connect-src * ws:;",
-    },
-  },
-}));
+  }
+})
