@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Crown, CheckCircle2, Star, Shield, Lock, X, Globe, GraduationCap, Sparkles } from 'lucide-react';
+import { PRICING } from '../config/pricing';
 
 interface Props {
     isOpen: boolean;
@@ -47,8 +48,7 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
     const buttonsRendered = useRef(false);
     const currentCurrency = useRef('');
 
-    // Fallback para o Client ID conhecido caso a secret do GitHub Actions não esteja configurada
-    const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID || 'ATL01C45AXIlTU-WGEkhK84Y5h2LaKy9dZmPClzhKJmEt2Egp3Udx3QoLVV_Rnpb6XbhdULxrCfwlV1s';
+    const clientId = (import.meta as any).env?.VITE_PAYPAL_CLIENT_ID || '';
 
     if (typeof window !== 'undefined' && !clientId) {
         console.warn('[SubscriptionModal] VITE_PAYPAL_CLIENT_ID não definida. Os botões PayPal não serão renderizados.');
@@ -160,9 +160,9 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
     const mensal_planId = isBrazil ? PLAN_IDS.mensal_brl : PLAN_IDS.mensal_usd;
     const anual_planId  = isBrazil ? PLAN_IDS.anual_brl  : PLAN_IDS.anual_usd;
     const currency    = isBrazil ? 'R$' : '$';
-    const estudante_price = isBrazil ? '39,90' : '29.90';
-    const mensal_price = isBrazil ? '79,90' : '59.90';
-    const anual_price  = isBrazil ? '575,28' : '431.28';
+    const estudante_price = isBrazil ? PRICING.estudante.brl : PRICING.estudante.usd;
+    const mensal_price = isBrazil ? PRICING.mensal.brl : PRICING.mensal.usd;
+    const anual_price  = isBrazil ? PRICING.anual.brl : PRICING.anual.usd;
 
     return (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[100] p-4 overflow-y-auto">
@@ -257,7 +257,7 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
                                 <span className="text-3xl font-black text-ifa-gold">{mensal_price}</span>
                                 <span className="text-[11px] text-ifa-neutral">/{isBrazil ? 'mês' : 'mo'}</span>
                             </div>
-                            <p className="text-[10px] text-green-400 mb-3 font-bold tracking-wide leading-relaxed">{isBrazil ? 'Em breve: retorno ao preço de R$ 99,90' : 'Coming soon: return to $79.90'}</p>
+                            <p className="text-[10px] text-green-400 mb-3 font-bold tracking-wide leading-relaxed">{isBrazil ? 'Plano Mensal atual' : 'Current monthly plan'}</p>
 
                             <ul className="space-y-1.5 mb-3 flex-1 text-xs">
                                 <li className="flex items-start gap-2 text-white font-medium"><Star size={12} className="text-ifa-gold shrink-0 mt-0.5 fill-ifa-gold" /> {isBrazil ? 'Interpretação ilimitada' : 'Unlimited interpretation'}</li>

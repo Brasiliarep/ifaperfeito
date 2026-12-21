@@ -55,6 +55,21 @@ async function verifyFirebaseToken(authHeader) {
   return payload;
 }
 
+async function getUserProfile(uid, authHeader) {
+  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${uid}`;
+  const response = await fetch(url, {
+    headers: { Authorization: authHeader },
+  });
+  if (!response.ok) return null;
+  const document = await response.json();
+  const fields = document.fields || {};
+  const readString = (key) => fields[key]?.stringValue || null;
+  return {
+    role: readString('role'),
+    plan: readString('plan'),
+  };
+}
+
 function validateInput(body) {
   if (!body || typeof body !== 'object') return false;
   if (!body.model || typeof body.model !== 'string') return false;
@@ -87,8 +102,9 @@ export async function onRequest(context) {
   }
 
   let firebasePayload;
+  let authHeader;
   try {
-    const authHeader = request.headers.get('Authorization');
+    authHeader = request.headers.get('Authorization');
     firebasePayload = await verifyFirebaseToken(authHeader);
   } catch (error) {
     console.error('groq-proxy auth error:', error.message);
@@ -100,6 +116,12 @@ export async function onRequest(context) {
     const body = await request.json();
     if (!validateInput(body)) {
       return new Response(JSON.stringify({ error: 'Invalid request' }), { status: 400, headers });
+    }
+
+    const profile = await getUserProfile(firebasePayload.sub, authHeader);
+    const restrictedFeatures = new Set(['ebo', 'magia', 'amuleto', 'akose', 'atendimento', 'print_babalawo']);
+    if (restrictedFeatures.has(body.feature) && profile?.role !== 'Babalawo') {
+      return new Response(JSON.stringify({ error: 'Forbidden: recurso exclusivo para Babalawo aprovado' }), { status: 403, headers });
     }
 
     const apiKey = env.GROQ_API_KEY;

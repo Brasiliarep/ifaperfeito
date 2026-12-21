@@ -14,7 +14,7 @@ const getAuthToken = async (): Promise<string> => {
     }
 };
 
-const callGroqProxy = async (messages: any[], responseFormatJson = true, maxTokens = 8000, temperature = 0.4) => {
+const callGroqProxy = async (messages: any[], responseFormatJson = true, maxTokens = 8000, temperature = 0.4, feature = 'general') => {
     const token = await getAuthToken();
     const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -28,6 +28,7 @@ const callGroqProxy = async (messages: any[], responseFormatJson = true, maxToke
         messages,
         max_tokens: maxTokens,
         temperature,
+        feature,
     };
 
     if (responseFormatJson) {
@@ -115,7 +116,7 @@ export const fetchInterpretation = async (odu: OduInfo, lang: string, iboResult?
 - "instructions" de Ebó: Mínimo 10 passos para completo, 5 para básico/médio.
 - INGREDIENTES: Formato "Nome Yoruba (Tradução)".
 - Retorne APENAS JSON válido.` }
-        ], true, 8000, 0.4);
+        ], true, 8000, 0.4, 'interpretation');
 
         const parsed = JSON.parse(cleanJson(rawContent));
         return { ...fallback, ...parsed };
@@ -130,7 +131,7 @@ export const askVoiceOfThunder = async (query: string): Promise<string> => {
         return await callGroqProxy([
             { role: "system", content: SYSTEM_PROMPT + "\nSe o usuário pedir ritual ou magia, responda com JSON dentro de <RITUAL_CARD>...</RITUAL_CARD>." },
             { role: "user", content: query }
-        ], false, 4000, 0.3);
+        ], false, 4000, 0.3, 'magia');
     } catch (e: any) {
         return `Erro no Oráculo: ${e.message}`;
     }
@@ -141,7 +142,7 @@ export const askSpecificQuestion = async (oduName: string, context: any, questio
         const raw = await callGroqProxy([
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: `Odu: ${oduName}. Pergunta do consulente: "${question}". Responda com sabedoria de Ifá. JSON: { "fullAnswer": "...", "shortSummary": "..." }` }
-        ], true, 4000, 0.3);
+        ], true, 4000, 0.3, 'atendimento');
         return JSON.parse(cleanJson(raw));
     } catch (e) {
         return { fullAnswer: "Erro no Oráculo.", shortSummary: "Erro." };
@@ -154,7 +155,7 @@ export const fetchAkose = async (oduName: string, category: string, problem: str
         const raw = await callGroqProxy([
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: `Gere um Akose para o problema: "${problem}" (categoria: ${category}) no Odu ${oduName}. JSON: { "tipo": "akose", "titulo_yoruba": "...", "finalidade": "...", "materiais": [], "modo_preparo_sacerdotal": "...", "ofo_ativacao": { "yoruba": "...", "portugues": "...", "fonetica": "..." }, "visualizacao_consulente": { "orcamento": true, "finalidade": true, "preparo": false } }` }
-        ], true, 4000, 0.4);
+        ], true, 4000, 0.4, 'akose');
         return { ...fallback, ...JSON.parse(cleanJson(raw)) };
     } catch (e) {
         return fallback;
@@ -179,7 +180,7 @@ export const askSangoJustice = async (myName: string, opponent: string, details:
         const raw = await callGroqProxy([
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: `Consulta de Justiça com Xangô. Meu nome: ${myName}. Adversário: ${opponent}. Situação: ${details}. JSON: { "name": "Odu", "outcome": "victory_hard|peace|trouble", "advice": "...", "akose": "...", "ofo": "...", "ebos": { "basic": {}, "medium": {}, "complete": {} } }` }
-        ], true, 4000, 0.3);
+        ], true, 4000, 0.3, 'magia');
         return { name: "Xangô", outcome: "trouble", advice: "...", akose: "", ofo: "", ebos: { basic: blank, medium: blank, complete: blank }, ...JSON.parse(cleanJson(raw)) };
     } catch (e) {
         return { name: "Xangô", outcome: "trouble", advice: "Erro de conexão.", akose: "", ofo: "", ebos: { basic: blank, medium: blank, complete: blank } };
@@ -203,7 +204,7 @@ export const identifyPlant = async (imageBase64: string, lang: string) => {
         const raw = await callGroqProxy([
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: `Identifique uma erva sagrada de Ifá. JSON: { "yorubaName": "...", "scientificName": "...", "commonName": "...", "spiritualUse": "...", "oduReference": "", "imageUrl": "" }` }
-        ], true, 2000, 0.3);
+        ], true, 2000, 0.3, 'general');
         return JSON.parse(cleanJson(raw));
     } catch (e) {
         return { yorubaName: "Ewe", scientificName: "N/A", commonName: "N/A", spiritualUse: "Erro.", oduReference: "", imageUrl: "" };
@@ -215,7 +216,7 @@ export const searchAjogunRemedy = async (query: string, lang: string) => {
         const raw = await callGroqProxy([
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: `Diagnóstico de Ajogun para: "${query}". JSON: { "ajogunName": "...", "spiritualCause": "...", "suggestedRemedy": "..." }` }
-        ], true, 2000, 0.3);
+        ], true, 2000, 0.3, 'atendimento');
         return JSON.parse(cleanJson(raw));
     } catch (e) {
         return { ajogunName: "...", spiritualCause: "...", suggestedRemedy: "..." };

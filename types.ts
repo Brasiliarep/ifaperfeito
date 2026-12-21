@@ -2,37 +2,32 @@
 export type SeedState = 'open' | 'closed';
 
 // Method selection
-export type DivinationMethod = 'opele' | 'opon' | 'merindilogun' | 'ikin';
-
+export type DivinationMethod = 'opele' | 'opon' | 'merindilogun';
 
 export interface OpeleState {
-    rightLeg: [SeedState, SeedState, SeedState, SeedState];
-    leftLeg: [SeedState, SeedState, SeedState, SeedState];
+  rightLeg: [SeedState, SeedState, SeedState, SeedState];
+  leftLeg: [SeedState, SeedState, SeedState, SeedState];
 }
 
 // State for 16 Cowries
 export type CowrieState = SeedState[]; // Array of 16 states
 
 export interface OduInfo {
-    name: string;
-    isMeji: boolean;
-    binaryRepresentation: string;
+  name: string;
+  isMeji: boolean; 
+  binaryRepresentation: string; 
 }
 
-export type SubscriptionPlan = 'free' | 'student_monthly' | 'pro_monthly' | 'pro_annual';
+export type SubscriptionPlan = 'free' | 'student_monthly' | 'pro_monthly' | 'pro_semester' | 'pro_annual';
+export type UserRole = 'Visitante' | 'Estudante' | 'Babalawo';
 
 export interface UserProfile {
     uid: string;
     email: string;
     plan: SubscriptionPlan;
+    role: UserRole;
     validUntil?: string;
     name: string;
-    role?: 'admin' | 'user';
-    paypalSubscriptionId?: string;
-    consultationCount?: number;
-    studyCount?: number;
-    termsAcceptedAt?: string;
-    privacyAcceptedAt?: string;
 }
 
 export interface BabalawoProfile {
@@ -44,23 +39,23 @@ export interface BabalawoProfile {
 }
 
 export interface ClientData {
-    id: string;
-    fullName: string;
-    dateOfBirth: string;
-    mothersName: string;
-    address: string;
-    consultationTime: string;
-    profession: string;
-    maritalStatus: string;
-    phone: string;
-    email: string;
+  id: string;
+  fullName: string;
+  dateOfBirth: string; 
+  mothersName: string;
+  address: string;
+  consultationTime: string;
+  profession: string;
+  maritalStatus: string;
+  phone: string;
+  email: string;
 }
 
 // Updated structure for Ebo with Ingredients
 export interface EboDetail {
     title?: string; // Nome do Trabalho (ex: Isegun Ota)
-    description: string;
-    instructions: string;
+    description: string; 
+    instructions: string; 
     ingredients: string[]; // List of ingredients to buy
     ofo?: string; // A reza em Yoruba
     translation?: string; // Tradução da reza
@@ -82,8 +77,8 @@ export type EboSelectionType = 'basic' | 'medium' | 'complete' | 'none';
 
 export interface CustomRemedy {
     id: string;
-    category: string;
-    problem: string;
+    category: string; 
+    problem: string; 
     solution: EboLevels;
     selection: EboSelectionType;
 }
@@ -103,89 +98,89 @@ export interface SelectionMap {
 export type ConsultationStatus = 'pending' | 'completed' | 'canceled';
 
 export interface ConsultationRecord {
-    id: string;
-    client: ClientData;
-    odu: OduInfo;
-    interpretation: AIInterpretation;
-    selections: SelectionMap;
-    timestamp: string;
-    language: Language;
-    notes?: string;
-    status?: ConsultationStatus;
+  id: string;
+  client: ClientData;
+  odu: OduInfo;
+  interpretation: AIInterpretation;
+  selections: SelectionMap; 
+  timestamp: string;
+  language: Language;
+  notes?: string; 
+  status?: ConsultationStatus; 
 }
 
 export interface ChatResponse {
-    fullAnswer: string;
-    shortSummary: string;
+  fullAnswer: string;
+  shortSummary: string;
 }
 
 export interface AIInterpretation {
-    oduName: string;
-    summary: string;
+  oduName: string;
+  summary: string;
+  
+  itan: string; 
+  itanSummary?: string; 
+  itanAnalysis: string; 
+  
+  // The ancient verse
+  chant: {
+      yoruba: string;
+      translation: string;
+  };
 
-    itan: string;
-    itanSummary?: string;
-    itanAnalysis: string;
+  oduOriki: {
+      yoruba: string;
+      translation: string;
+      instructions: string; 
+  };
 
-    // The ancient verse
-    chant: {
-        yoruba: string;
-        translation: string;
-    };
+  herbalBaths: {
+      name: string;
+      ingredients: string[];
+      preparation: string;
+      purpose: string;
+  };
 
-    oduOriki: {
-        yoruba: string;
-        translation: string;
-        instructions: string;
-    };
+  generalAdvice: string;
+  
+  love: LifeAreaAnalysis;
+  finance: LifeAreaAnalysis;
+  health: LifeAreaAnalysis & { risks: string[] }; 
+  
+  // Novo campo específico para Osogbo
+  osogbo?: {
+      analysis: string;
+      ebo: EboDetail;
+  };
 
-    herbalBaths: {
-        name: string;
-        ingredients: string[];
-        preparation: string;
-        purpose: string;
-    };
+  spirituality: string;
+  
+  diet: {
+    positive: string;
+    negative: string;
+  };
+  clothing: {
+    positive: string;
+    negative: string;
+  };
 
-    generalAdvice: string;
-
-    love: LifeAreaAnalysis;
-    finance: LifeAreaAnalysis;
-    health: LifeAreaAnalysis & { risks: string[] };
-
-    // Novo campo específico para Osogbo
-    osogbo?: {
-        analysis: string;
-        ebo: EboDetail;
-    };
-
-    spirituality: string;
-
-    diet: {
-        positive: string;
-        negative: string;
-    };
-    clothing: {
-        positive: string;
-        negative: string;
-    };
-
-    dangers: string;
-    rulingOrishas: string;
-    destinyAndOri: string;
-    obstaclesAndEnemies: string;
-
-    solutionsAndEbos: EboLevels;
-
-    ancestry: string;
-    personality: string;
-    decisionMaking: string;
-
-    warning: string;
-    luckyItems?: string[];
-
-    ireOrOsogbo: 'Irê' | 'Osogbo';
-    ireOsogboDescription: string;
-    ireOsogboAction: string;
+  dangers: string; 
+  rulingOrishas: string; 
+  destinyAndOri: string; 
+  obstaclesAndEnemies: string; 
+  
+  solutionsAndEbos: EboLevels; 
+  
+  ancestry: string; 
+  personality: string; 
+  decisionMaking: string; 
+  
+  warning: string; 
+  luckyItems?: string[];
+  
+  ireOrOsogbo: 'Irê' | 'Osogbo'; 
+  ireOsogboDescription: string;
+  ireOsogboAction: string; 
 }
 
 // V4.0 AKOSE STRUCTURE - RICH DATA
@@ -195,7 +190,7 @@ export interface AkoseV4 {
     finalidade: string;
     materiais: string[];
     modo_preparo_sacerdotal: string;
-    oduReference?: string;
+    oduReference?: string; 
     category?: string;
     ofo_ativacao: {
         yoruba: string;
@@ -235,9 +230,9 @@ export interface InventoryItem {
     quantity: number;
     unit: 'g' | 'kg' | 'unidade' | 'ml' | 'l' | 'fatias';
     category: 'herb' | 'animal' | 'mineral' | 'liquid' | 'other';
-    minThreshold: number;
-    purchasePrice?: number;
-    sellingPrice?: number;
+    minThreshold: number; 
+    purchasePrice?: number; 
+    sellingPrice?: number; 
 }
 
 // --- FINANCIAL TYPES ---
@@ -256,7 +251,7 @@ export interface Installment {
 
 export interface FinancialRecord {
     id: string;
-    clientId?: string;
+    clientId?: string; 
     clientName: string;
     description: string; // e.g. "Jogo + Ebó"
     totalAmount: number;
@@ -271,12 +266,12 @@ export type EventType = 'return_16' | 'cycle_7' | 'cycle_3' | 'restriction' | 'o
 export interface AgendaEvent {
     id: string;
     clientName: string;
-    clientPhone?: string;
+    clientPhone?: string; 
     date: string; // ISO Date
     type: EventType;
     description: string;
     completed: boolean;
-    oduContext?: string;
+    oduContext?: string; 
 }
 
 export interface HerbInfo {
@@ -285,21 +280,17 @@ export interface HerbInfo {
     commonName: string;
     imageUrl: string;
     description: string;
-    classification?: 'ero' | 'gun' | 'none'; // ero=fria, gun=quente
-    element?: 'water' | 'earth' | 'air' | 'fire';
-    orishas?: string[];
-    liturgy?: string; // Uso litúrgico específico
 }
 
 export interface LoadingState {
-    isLoading: boolean;
-    message?: string;
+  isLoading: boolean;
+  message?: string;
 }
 
 export type Language = 'pt-BR' | 'pt-PT' | 'en' | 'es' | 'yo';
 
 export interface IreOsogboType {
-    type: 'IRE' | 'OSOGBO';
-    subType: string;
-    description: string;
+  type: 'IRE' | 'OSOGBO';
+  subType: string;
+  description: string;
 }

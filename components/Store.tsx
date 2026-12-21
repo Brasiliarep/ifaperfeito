@@ -1,24 +1,26 @@
 import React from 'react';
+import { PRICING } from '../src/config/pricing';
 
 interface StoreProps {
   onBack: () => void;
+  onOpenPayPal: () => void;
 }
 
-const Store: React.FC<StoreProps> = ({ onBack }) => {
+const Store: React.FC<StoreProps> = ({ onBack, onOpenPayPal }) => {
   const t = {
     title: 'Loja Ifá Oluwo',
     subtitle: 'Pague com Pix, Cartão ou PayPal',
     pixTitle: 'Pix',
-    pixDescription: 'Pagamento instantâneo via Pix (Boleto direto) - Chave: contato@ifaoluwo.com.br',
+    pixDescription: 'Confirmação manual necessária antes da ativação da assinatura.',
     cardTitle: 'Cartão de Crédito',
-    cardDescription: 'Visa, Mastercard, Elo, Hipercard - Parcelamento em até 6x',
+    cardDescription: 'Pagamento por cartão disponível pelo fluxo seguro do PayPal.',
     paypalTitle: 'PayPal',
     paypalDescription: 'Pague com sua conta PayPal internacionalmente',
-    price: 'R$ 99,00',
-    annualPrice: 'R$ 189,00',
+    price: `R$ ${PRICING.estudante.brl}`,
+    monthlyPrice: `R$ ${PRICING.mensal.brl}`,
+    annualPrice: `R$ ${PRICING.anual.brl}`,
     receiveTitle: 'Recebedor',
     receiveName: 'IFA OLUWO GUIA',
-    receiveCnpj: 'CNPJ: 00.000.000/0001-00',
     buyBtn: 'Comprar Agora',
     backBtn: 'Voltar',
     note: 'O valor é exibido antes do pagamento. O recebedor exibe a marca Ifá Oluwo.',
@@ -48,8 +50,8 @@ const Store: React.FC<StoreProps> = ({ onBack }) => {
               <p className="text-lg font-bold text-ifa-text">{t.price}</p>
               <p className="text-sm text-ifa-neutral">Plano Estudante - Acesso vitalício</p>
             </div>
-            <button className="w-full py-3 bg-ifa-gold text-ifa-base font-bold rounded-xl uppercase tracking-widest hover:opacity-90 transition-all">
-              {t.buyBtn} - Pix
+            <button disabled className="w-full py-3 bg-ifa-neutral/20 text-ifa-neutral font-bold rounded-xl uppercase tracking-widest cursor-not-allowed">
+              Confirmação manual pendente
             </button>
           </div>
 
@@ -63,8 +65,8 @@ const Store: React.FC<StoreProps> = ({ onBack }) => {
               <p className="text-lg font-bold text-ifa-text">{t.price}</p>
               <p className="text-sm text-ifa-neutral">Parcelável em até 6x sem juros</p>
             </div>
-            <button className="w-full py-3 bg-ifa-base border border-ifa-border text-ifa-gold font-bold rounded-xl uppercase tracking-widest hover:bg-ifa-surface transition-all">
-              {t.buyBtn} - Cartão
+            <button onClick={onOpenPayPal} className="w-full py-3 bg-ifa-base border border-ifa-border text-ifa-gold font-bold rounded-xl uppercase tracking-widest hover:bg-ifa-surface transition-all">
+              {t.buyBtn} - Cartão via PayPal
             </button>
           </div>
 
@@ -78,7 +80,7 @@ const Store: React.FC<StoreProps> = ({ onBack }) => {
               <p className="text-lg font-bold text-ifa-text">{t.annualPrice}</p>
               <p className="text-sm text-ifa-neutral">Plano Premium - Assinatura anual</p>
             </div>
-            <button className="w-full py-3 bg-ifa-base border border-ifa-border text-ifa-gold font-bold rounded-xl uppercase tracking-widest hover:bg-ifa-surface transition-all">
+            <button onClick={onOpenPayPal} className="w-full py-3 bg-ifa-base border border-ifa-border text-ifa-gold font-bold rounded-xl uppercase tracking-widest hover:bg-ifa-surface transition-all">
               {t.buyBtn} - PayPal
             </button>
           </div>
@@ -87,7 +89,6 @@ const Store: React.FC<StoreProps> = ({ onBack }) => {
         <div className="mt-8 p-4 bg-ifa-base border border-ifa-border rounded-xl text-center">
           <p className="text-xs font-bold text-ifa-gold uppercase mb-2">{t.receiveTitle}</p>
           <p className="text-lg font-bold text-ifa-text">{t.receiveName}</p>
-          <p className="text-xs text-ifa-neutral">{t.receiveCnpj}</p>
           <p className="text-xs text-ifa-neutral mt-3 italic">{t.note}</p>
         </div>
       </div>

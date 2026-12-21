@@ -10,9 +10,11 @@ import {
 } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { auth } from '../firebaseConfig';
+import { db } from '../firebaseConfig';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 export type UserRole = 'Visitante' | 'Estudante' | 'Babalawo';
-export type SubscriptionPlan = 'free' | 'pro_semester' | 'pro_annual';
+export type SubscriptionPlan = 'free' | 'student_monthly' | 'pro_monthly' | 'pro_semester' | 'pro_annual';
 
 export interface AppUser {
   uid: string;
@@ -81,39 +83,54 @@ export const signOutUser = async (): Promise<void> => {
 };
 
 export const onAuthStateChange = (callback: (user: AppUser | null) => void) => {
-  return onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
+  return onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
     if (firebaseUser) {
-      callback(mapFirebaseUser(firebaseUser));
+      callback(await mapFirebaseUser(firebaseUser));
     } else {
       callback(null);
     }
   });
 };
 
-const mapFirebaseUser = (user: FirebaseUser): AppUser => {
-  // Recuperar role e plano do localStorage (definidos após login admin/operacional)
-  const savedRole = localStorage.getItem('ifa_user_role') as UserRole || 'Visitante';
-  const savedPlan = localStorage.getItem('ifa_user_plan') as SubscriptionPlan || 'free';
+const mapFirebaseUser = async (user: FirebaseUser): Promise<AppUser> => {
+  const profileRef = doc(db, 'users', user.uid);
+  const profileSnap = await getDoc(profileRef);
+
+  let profile = profileSnap.exists() ? profileSnap.data() as Partial<AppUser> : null;
+  if (!profile) {
+    profile = {
+      uid: user.uid,
+      email: user.email || '',
+      name: user.displayName || 'Estudante',
+      role: 'Estudante',
+      plan: 'free',
+    };
+    await setDoc(profileRef, profile);
+  } else {
+    const role = profile.role === 'Babalawo' ? 'Babalawo' : 'Estudante';
+    const plan = profile.plan === 'student_monthly' || profile.plan === 'pro_monthly' || profile.plan === 'pro_semester' || profile.plan === 'pro_annual'
+      ? profile.plan
+      : 'free';
+    profile = { ...profile, uid: user.uid, email: user.email || '', role, plan };
+  }
 
   return {
     uid: user.uid,
     email: user.email || '',
-    name: user.displayName || user.email || 'Visitante',
-    role: savedRole,
-    plan: savedPlan,
+    name: profile.name || user.displayName || user.email || 'Estudante',
+    role: profile.role === 'Babalawo' ? 'Babalawo' : 'Estudante',
+    plan: profile.plan || 'free',
     photoURL: user.photoURL || undefined,
     emailVerified: user.emailVerified,
   };
 };
 
 export const setUserRole = (role: UserRole, plan: SubscriptionPlan = 'free') => {
-  localStorage.setItem('ifa_user_role', role);
-  localStorage.setItem('ifa_user_plan', plan);
+  console.warn('setUserRole local foi desativado. A aprovação deve ser feita no Firestore pelo administrador.');
 };
 
 export const clearUserRole = () => {
-  localStorage.removeItem('ifa_user_role');
-  localStorage.removeItem('ifa_user_plan');
+  // Nenhum papel de acesso permanece em localStorage.
 };
 
 export const isAdmin = (user: AppUser | null): boolean => {

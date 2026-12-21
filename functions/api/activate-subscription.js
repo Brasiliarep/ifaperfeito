@@ -89,7 +89,14 @@ export async function onRequest(context) {
       : new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString();
 
     const firebaseToken = await getFirebaseAccessToken(env.FIREBASE_SERVICE_ACCOUNT);
-    await updateFirestore(firebaseToken, uid, { plan, validUntil, paypalSubscriptionId: subscriptionId });
+    const existingProfile = await getFirestoreProfile(firebaseToken, uid);
+    const role = existingProfile?.role === 'Babalawo' ? 'Babalawo' : 'Estudante';
+    await updateFirestore(firebaseToken, uid, {
+      role,
+      plan,
+      validUntil,
+      paypalSubscriptionId: subscriptionId,
+    });
 
     return new Response(JSON.stringify({ success: true, plan, validUntil }), { headers });
   } catch (error) {
@@ -147,6 +154,20 @@ async function getFirebaseAccessToken(saJson) {
   if (!res.ok) throw new Error('Service authentication failed');
   const data = await res.json();
   return data.access_token;
+}
+
+async function getFirestoreProfile(token, uid) {
+  const baseUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/users/${uid}`;
+  const res = await fetch(baseUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return null;
+  const document = await res.json();
+  const fields = document.fields || {};
+  return {
+    role: fields.role?.stringValue || null,
+    plan: fields.plan?.stringValue || null,
+  };
 }
 
 async function updateFirestore(token, uid, data) {

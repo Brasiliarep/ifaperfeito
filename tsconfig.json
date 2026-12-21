@@ -1,12 +1,9 @@
+
 {
   "compilerOptions": {
     "target": "ES2020",
     "useDefineForClassFields": true,
-    "lib": [
-      "ES2020",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
@@ -21,21 +18,24 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": [
-    "**/*.ts",
-    "**/*.tsx"
+    "App.tsx",
+    "index.tsx",
+    "firebaseConfig.ts",
+    "types.ts"
   ],
-    "exclude": [
-        "node_modules",
-        "vite.config.ts",
-        "ifa-olwo-completo-ultimo",
-        "precificador-sfimports",
-        "vyttai-studio-ai",
-        "src",
-        "prints-layout"
-    ],
-  "references": [
-    {
-      "path": "./tsconfig.node.json"
-    }
-  ]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "vite.config.ts",
+    "__BACKUP__",
+    "precificador-sfimports",
+    "prints-layout",
+    "vyttai-studio-ai",
+    "claude-code-security-review",
+    "ifa-olwo-completo-ultimo",
+    "android",
+    "old_app.tsx",
+    "old_index.html"
+  ],
+  "references": [{ "path": "./tsconfig.node.json" }]
 }

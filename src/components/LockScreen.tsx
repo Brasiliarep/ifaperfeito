@@ -9,7 +9,7 @@ const LockScreen = ({ onUnlock }: { onUnlock: () => void }) => {
     useEffect(() => {
         const lang = navigator.language;
         if (lang === 'pt-BR') {
-            setCurrency({ symbol: 'R$', name: 'BRL', p1: '99,00', p2: '189,00' });
+            setCurrency({ symbol: 'R$', name: 'BRL', p1: '39,90', p2: '575,28' });
         } else if (['pt-PT', 'es-ES', 'fr-FR', 'de-DE', 'it-IT', 'nl-NL'].some(l => lang.includes(l))) {
             setCurrency({ symbol: '€', name: 'EUR', p1: '99.00', p2: '189.00' });
         }

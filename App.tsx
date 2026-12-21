@@ -56,6 +56,7 @@ import LockScreen from './components/LockScreen';
 import OduLibraryTable from './components/OduLibraryTable';
 import LoginModal from './components/LoginModal';
 import Store from './components/Store';
+import { auth } from './firebaseConfig';
 
 import { getTranslation } from './utils/i18n';
 import { checkDomainLock } from './utils/security';
@@ -117,6 +118,8 @@ function App() {
   });
   const [showPaywall, setShowPaywall] = useState(false);
   const [blockedFeature, setBlockedFeature] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscribeError, setSubscribeError] = useState('');
   const [usageCount, setUsageCount] = useState(0);
 
   const viewRef = useRef<AppView>('home');
@@ -208,7 +211,34 @@ function App() {
   }
 
   const handleProFeature = (featureName: string, action: () => void) => { action(); };
-  const handleSubscribe = () => { setShowPaywall(false); };
+  const handleSubscribe = async (subscriptionId: string, planKey: string) => {
+      setSubscribing(true);
+      setSubscribeError('');
+      try {
+          const currentUser = auth.currentUser;
+          if (!currentUser) throw new Error('Faça login antes de concluir o pagamento.');
+          const idToken = await currentUser.getIdToken(true);
+          const response = await fetch('/api/activate-subscription', {
+              method: 'POST',
+              headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${idToken}`,
+              },
+              body: JSON.stringify({
+                  subscriptionId,
+                  uid: currentUser.uid,
+                  planKey,
+              }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Pagamento não confirmado pelo servidor.');
+          setShowPaywall(false);
+      } catch (error: any) {
+          setSubscribeError(error.message || 'Não foi possível confirmar o pagamento.');
+      } finally {
+          setSubscribing(false);
+      }
+  };
 
   // --- LOGIN / LOGOUT ---
   const handleLogin = async (provider: 'google' | 'email', email?: string, password?: string, name?: string) => {
@@ -433,7 +463,7 @@ function App() {
             </div>
 
             {/* --- SEÇÃO 1: PRINCIPAL (CORE) --- */}
-            <MenuBtn onClick={startNewSession} label="Atendimento ao Consulente" icon={Users} colorClass="bg-ifa-gold text-black" fullWidth />
+            <MenuBtn onClick={startNewSession} label="Atendimento ao Consulente" icon={Users} colorClass="bg-ifa-gold text-black" fullWidth requireRole="Babalawo" />
             <div className="grid grid-cols-2 gap-3">
                 <MenuBtn onClick={handleStudyStart} label="Modo Estudo Individual" icon={GraduationCap} colorClass="bg-ifa-wood" requireRole="Estudante" />
                 <MenuBtn onClick={() => setView('oracle_hub')} label="Oráculos Sagrados" icon={CircleDot} colorClass="bg-yellow-800/90" />
@@ -451,12 +481,12 @@ function App() {
 
             {/* --- SEÇÃO 3: FERRAMENTAS ESOTÉRICAS & VOZ --- */}
             <h3 className="text-xs font-bold text-ifa-neutral uppercase tracking-widest mt-6 mb-2 pl-1 border-l-4 border-purple-500">Esotérico (Awo)</h3>
-            <MenuBtn onClick={() => setView('voice_commander')} label="Voz do Trovão (Comando)" icon={Mic} colorClass="bg-red-800/80" fullWidth />
+            <MenuBtn onClick={() => setView('voice_commander')} label="Voz do Trovão (Comando)" icon={Mic} colorClass="bg-red-800/80" fullWidth requireRole="Babalawo" />
             <div className="grid grid-cols-2 gap-3">
-                <MenuBtn onClick={() => setView('esoteric_hub')} label="Ferramentas Esotéricas" icon={Sparkles} colorClass="bg-purple-900/90" />
+                <MenuBtn onClick={() => setView('esoteric_hub')} label="Ferramentas Esotéricas" icon={Sparkles} colorClass="bg-purple-900/90" requireRole="Babalawo" />
                 <MenuBtn onClick={() => setView('ebori')} label="Ori & Ara (Interativo)" icon={UserCheck} colorClass="bg-blue-900/80" />
-                <MenuBtn onClick={() => setView('reverse_odu')} label="Mat. Reversa" icon={Database} colorClass="bg-teal-900/80" />
-                <MenuBtn onClick={() => setView('ebo_sim')} label="Simulador Ebó" icon={Move} colorClass="bg-orange-800/80" />
+                <MenuBtn onClick={() => setView('reverse_odu')} label="Mat. Reversa" icon={Database} colorClass="bg-teal-900/80" requireRole="Babalawo" />
+                <MenuBtn onClick={() => setView('ebo_sim')} label="Simulador Ebó" icon={Move} colorClass="bg-orange-800/80" requireRole="Babalawo" />
                 <MenuBtn onClick={() => setView('sound_hub')} label="Sons Sagrados" icon={Music} colorClass="bg-violet-900/80" />
                 <MenuBtn onClick={() => setView('dream_journal')} label="Diário de Sonhos" icon={Moon} colorClass="bg-indigo-900/70" />
             </div>
@@ -469,7 +499,7 @@ function App() {
                 <MenuBtn onClick={() => setView('herb_id')} label="ID Ewé (Ervas)" icon={Leaf} colorClass="bg-green-900/80" />
                 <MenuBtn onClick={() => setView('assentamentos')} label="Assentamentos" icon={Hammer} colorClass="bg-stone-700/80" requireRole="Babalawo" />
                 <MenuBtn onClick={() => setView('geo_herbs')} label="Mapa de Ervas" icon={MapPin} colorClass="bg-green-800/80" />
-                <MenuBtn onClick={() => setView('ajogun')} label="Diagnóstico (Ajogun)" icon={Stethoscope} colorClass="bg-rose-900/80" />
+                <MenuBtn onClick={() => setView('ajogun')} label="Diagnóstico (Ajogun)" icon={Stethoscope} colorClass="bg-rose-900/80" requireRole="Babalawo" />
             </div>
 
             {/* --- SEÇÃO 5: GESTÃO E SOCIAL --- */}
@@ -501,7 +531,7 @@ function App() {
       {view === 'home' && (<>{renderHome()}<FeedbackFooter /></>)}
       {view === 'manual' && <ManualView onBack={() => setView('home')} />}
       {view === 'login' && <LoginModal isOpen onClose={() => setView('home')} onLogin={handleLogin} onRegister={handleRegister} />}
-      {view === 'store' && <Store onBack={() => setView('home')} />}
+      {view === 'store' && <Store onBack={() => setView('home')} onOpenPayPal={() => setShowPaywall(true)} />}
 
       <div className="pt-8">
           {view === 'prayers' && <SacredTextLibrary onBack={() => setView('home')} />}
@@ -563,8 +593,16 @@ function App() {
           onRegister={handleRegister}
         />
       )}
-      {showStore && <Store onBack={() => { setShowStore(false); setView('home'); }} />}
-      <SubscriptionModal isOpen={showPaywall} onClose={() => setShowPaywall(false)} onSubscribe={handleSubscribe} featureName={blockedFeature} />
+      {showStore && <Store onBack={() => { setShowStore(false); setView('home'); }} onOpenPayPal={() => setShowPaywall(true)} />}
+      <SubscriptionModal
+        isOpen={showPaywall}
+        onClose={() => setShowPaywall(false)}
+        onSubscribe={handleSubscribe}
+        featureName={blockedFeature}
+        subscribing={subscribing}
+        subscribeError={subscribeError}
+        onDismissError={() => setSubscribeError('')}
+      />
       <LegalModal type={legalModalType} onClose={() => setLegalModalType(null)} />
       <SettingsModal isOpen={showSettings && isBabalawo} onClose={() => setShowSettings(false)} />
 
@@ -613,7 +651,7 @@ function App() {
       )}
 
       {view === 'result' && interpretation && <div className="min-h-screen py-12"><InterpretationView data={interpretation} oduInfo={currentOdu} initialSelections={activeRecord?.selections} language={language} onReset={() => { setInterpretation(null); setOpele(INITIAL_OPELE); setCowries(INITIAL_COWRIES); setDivinationMethod(null); setView('input'); }} onEndSession={handleEndSession} onOpenMandala={() => setView('mandala')} /></div>}
-      {view === 'print' && activeRecord && <PrintLayout record={activeRecord} onBack={() => setView('home')} onReturnToSession={interpretation ? () => setView('result') : undefined} />}
+      {view === 'print' && activeRecord && isBabalawo && <PrintLayout record={activeRecord} onBack={() => setView('home')} onReturnToSession={interpretation ? () => setView('result') : undefined} />}
 
       {showQuickStudyModal && (
           <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
