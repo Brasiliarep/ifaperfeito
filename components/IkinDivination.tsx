@@ -2,14 +2,21 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Hand, RefreshCcw, Volume2, MoveDown, BookOpen, Sparkles } from 'lucide-react';
 import TextReader from './TextReader';
+import { OduInfo, SeedState } from '../types';
+import { calculateOdu } from '../utils/oduLogic';
 
-type Mark = 'I' | 'II' | null;
+type Mark = 'I' | 'II';
 type Step = 'ritual_start' | 'ritual_earth' | 'ritual_prayer' | 'divination' | 'result';
+
+const toOpeleLeg = (leg: Mark[]): [SeedState, SeedState, SeedState, SeedState] | null => {
+    if (leg.length !== 4) return null;
+    const seeds: SeedState[] = leg.map(mark => mark === 'I' ? 'open' : 'closed');
+    return [seeds[0], seeds[1], seeds[2], seeds[3]];
+};
 
 const IkinDivination = ({ onBack }: { onBack: () => void }) => {
     const [step, setStep] = useState<Step>('ritual_start');
     const [marks, setMarks] = useState<Mark[]>([]);
-    const [validMarks, setValidMarks] = useState<Mark[]>([]); // Marca apenas I ou II (não null)
     const [message, setMessage] = useState("Segure os 16 Ikins na mão esquerda.");
     const [animating, setAnimating] = useState(false);
 
@@ -41,7 +48,7 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
     };
 
     const graspIkin = () => {
-        if (validMarks.length >= 8) return;
+        if (marks.length >= 8) return;
 
         playShakeSound();
         setAnimating(true);
@@ -50,7 +57,7 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
         setTimeout(() => {
             const rand = Math.random();
             let remainder = 0;
-            let resultMark: Mark = null;
+            let resultMark: Mark | null = null;
             let resultText = "";
 
             // Probabilidades ajustadas para a física do Ikin
@@ -73,19 +80,21 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
 
             if (resultMark) {
                 setMarks(prev => [...prev, resultMark]);
-                setValidMarks(prev => [...prev, resultMark]);
-            } else {
-                setMarks(prev => [...prev, null]);
             }
         }, 1500);
     };
 
     const reset = () => {
         setMarks([]);
-        setValidMarks([]);
         setMessage("Segure os 16 Ikins na mão esquerda.");
         setStep('ritual_start');
     };
+
+    const rightLeg = toOpeleLeg(marks.slice(0, 4));
+    const leftLeg = toOpeleLeg(marks.slice(4, 8));
+    const revealedOdu: OduInfo | null = rightLeg && leftLeg
+        ? calculateOdu({ rightLeg, leftLeg })
+        : null;
 
     // RENDERIZADORES DE RITUAL
     const renderRitualStep = () => {
@@ -215,7 +224,7 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
                 </p>
             </div>
 
-            {validMarks.length < 8 ? (
+            {marks.length < 8 ? (
                 <button
                     onClick={graspIkin}
                     disabled={animating}
@@ -228,7 +237,8 @@ const IkinDivination = ({ onBack }: { onBack: () => void }) => {
                 <div className="text-center animate-scale-in w-full px-4">
                     <div className="bg-green-900/20 border border-green-500 p-4 rounded-xl mb-6">
                         <p className="text-green-400 font-bold text-xl uppercase">Odu Revelado!</p>
-                        <p className="text-xs text-green-200 mt-1">A assinatura vibracional está completa.</p>
+                        <p className="text-lg font-serif text-white mt-2">{revealedOdu?.name}</p>
+                        <p className="text-xs text-green-200 mt-1">Leitura completa: 8 de 8 marcas válidas.</p>
                     </div>
                     <button onClick={reset} className="w-full py-4 border border-ifa-gold text-ifa-gold rounded-xl flex items-center justify-center gap-2 hover:bg-ifa-gold hover:text-black transition-colors font-bold uppercase">
                         <RefreshCcw size={18} /> Nova Consulta

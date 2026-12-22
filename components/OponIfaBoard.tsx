@@ -1,11 +1,14 @@
 
 import React, { useState, useRef } from 'react';
-import { OpeleState } from '../types';
+import { SeedState } from '../types';
 import { Hand, Sparkles, Wind, ArrowDown, User, ArrowUp, CheckCircle2 } from 'lucide-react';
 import TextReader from './TextReader';
 
 interface Props {
-    opele: OpeleState;
+    opele: {
+        rightLeg: (SeedState | null)[];
+        leftLeg: (SeedState | null)[];
+    };
     onToggle: (leg: 'right' | 'left', index: number) => void;
 }
 
@@ -178,9 +181,9 @@ const OponIfaBoard: React.FC<Props> = ({ opele, onToggle }) => {
     };
 
     // Helper to render the mark (I or II)
-    const RenderMark = ({ state }: { state: 'open' | 'closed' }) => (
+    const RenderMark = ({ state }: { state: SeedState | null }) => (
         <div className="flex flex-col items-center justify-center h-full w-full">
-            {state === 'open' ? (
+            {state === null ? null : state === 'open' ? (
                 // Single Mark (I)
                 <div className="w-3 h-12 md:w-4 md:h-16 bg-[#D4AF37] rounded-full shadow-[0_0_10px_rgba(212,175,55,0.6)] border border-yellow-600"></div>
             ) : (

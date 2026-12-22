@@ -1,6 +1,5 @@
 import { SignJWT, importPKCS8, jwtVerify, createRemoteJWKSet } from 'jose';
 
-const PAYPAL_API = 'https://api-m.paypal.com';
 const SCOPE = 'https://www.googleapis.com/auth/datastore';
 const FIREBASE_PROJECT_ID = 'ifa-oluwo';
 
@@ -13,9 +12,18 @@ const ALLOWED_ORIGINS = [
 ];
 
 const PLAN_MAP = {
-  estudante: 'student_monthly',
-  mensal: 'pro_monthly',
-  anual: 'pro_annual',
+  estudante: {
+    plan: 'student_monthly',
+    ids: ['PAYPAL_PLAN_ESTUDANTE_BRL', 'PAYPAL_PLAN_ESTUDANTE_USD'],
+  },
+  mensal: {
+    plan: 'pro_monthly',
+    ids: ['PAYPAL_PLAN_MENSAL_BRL', 'PAYPAL_PLAN_MENSAL_USD'],
+  },
+  anual: {
+    plan: 'pro_annual',
+    ids: ['PAYPAL_PLAN_ANUAL_BRL', 'PAYPAL_PLAN_ANUAL_USD'],
+  },
 };
 
 function getCorsHeaders(request) {
@@ -71,9 +79,17 @@ export async function onRequest(context) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 403, headers });
     }
 
-    const plan = PLAN_MAP[planKey];
-    if (!plan) {
+    const planConfig = PLAN_MAP[planKey];
+    if (!planConfig) {
       return new Response(JSON.stringify({ error: 'Invalid plan' }), { status: 400, headers });
+    }
+    if (env.PAYPAL_ENV !== 'sandbox') {
+      return new Response(JSON.stringify({ error: 'Sandbox payment is not configured' }), { status: 503, headers });
+    }
+
+    const expectedPlanIds = planConfig.ids.map(key => env[key]).filter(Boolean);
+    if (!expectedPlanIds.length || !env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET) {
+      return new Response(JSON.stringify({ error: 'Sandbox payment is not configured' }), { status: 503, headers });
     }
 
     const paypalToken = await getPayPalAccessToken(env.PAYPAL_CLIENT_ID, env.PAYPAL_SECRET);
@@ -82,9 +98,12 @@ export async function onRequest(context) {
     if (subscription.status !== 'ACTIVE') {
       return new Response(JSON.stringify({ error: 'Subscription not active' }), { status: 400, headers });
     }
+    if (!expectedPlanIds.includes(subscription.plan_id)) {
+      return new Response(JSON.stringify({ error: 'Subscription plan does not match request' }), { status: 400, headers });
+    }
 
     const now = Date.now();
-    const validUntil = plan === 'pro_annual'
+    const validUntil = planConfig.plan === 'pro_annual'
       ? new Date(now + 365 * 24 * 60 * 60 * 1000).toISOString()
       : new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -93,12 +112,12 @@ export async function onRequest(context) {
     const role = existingProfile?.role === 'Babalawo' ? 'Babalawo' : 'Estudante';
     await updateFirestore(firebaseToken, uid, {
       role,
-      plan,
+      plan: planConfig.plan,
       validUntil,
       paypalSubscriptionId: subscriptionId,
     });
 
-    return new Response(JSON.stringify({ success: true, plan, validUntil }), { headers });
+    return new Response(JSON.stringify({ success: true, plan: planConfig.plan, validUntil }), { headers });
   } catch (error) {
     console.error('activate-subscription error:', error.message);
     if (error.message.includes('authorization') || error.message.includes('token')) {
@@ -109,7 +128,7 @@ export async function onRequest(context) {
 }
 
 async function getPayPalAccessToken(clientId, secret) {
-  const res = await fetch(`${PAYPAL_API}/v1/oauth2/token`, {
+  const res = await fetch(`${getPayPalApiBase()}/v1/oauth2/token`, {
     method: 'POST',
     headers: {
       Authorization: `Basic ${btoa(`${clientId}:${secret}`)}`,
@@ -123,11 +142,15 @@ async function getPayPalAccessToken(clientId, secret) {
 }
 
 async function getPayPalSubscription(token, id) {
-  const res = await fetch(`${PAYPAL_API}/v1/billing/subscriptions/${id}`, {
+  const res = await fetch(`${getPayPalApiBase()}/v1/billing/subscriptions/${id}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error('Subscription verification failed');
   return res.json();
+}
+
+function getPayPalApiBase() {
+  return 'https://api-m.sandbox.paypal.com';
 }
 
 async function getFirebaseAccessToken(saJson) {

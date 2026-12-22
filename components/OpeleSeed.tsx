@@ -2,13 +2,14 @@ import React from 'react';
 import { SeedState } from '../types';
 
 interface OpeleSeedProps {
-  state: SeedState;
+  state: SeedState | null;
   onClick: () => void;
   position: number;
 }
 
 const OpeleSeed: React.FC<OpeleSeedProps> = ({ state, onClick, position }) => {
   const isOpen = state === 'open';
+  const isEmpty = state === null;
 
   return (
     <div className="relative flex flex-col items-center">
@@ -21,14 +22,19 @@ const OpeleSeed: React.FC<OpeleSeedProps> = ({ state, onClick, position }) => {
          </div>
       )}
 
-      <div 
+      <button
+        type="button"
         onClick={onClick}
+        aria-pressed={!isEmpty}
+        aria-label={`Semente ${position + 1}${isEmpty ? ', sem marca' : isOpen ? ', aberta' : ', fechada'}`}
         className={`
           relative w-14 h-20 md:w-16 md:h-24 cursor-pointer 
           transition-transform duration-300 ease-in-out transform hover:scale-105
           shadow-xl rounded-[50%_50%_50%_50%_/_60%_60%_40%_40%]
           flex items-center justify-center overflow-hidden
-          ${isOpen 
+          ${isEmpty
+            ? 'bg-ifa-base-dark border-2 border-dashed border-ifa-gold/40'
+            : isOpen
             ? 'bg-[#e3dac9]' /* Bone/Beige color for inside */
             : 'bg-[#3e2723]' /* Dark wood color for outside */
           }
@@ -36,7 +42,9 @@ const OpeleSeed: React.FC<OpeleSeedProps> = ({ state, onClick, position }) => {
         style={{
             // Teardrop shape clip-path for extra realism if border-radius isn't enough, 
             // but border-radius above does a good organic job.
-            boxShadow: isOpen 
+            boxShadow: isEmpty
+                ? 'inset 0 0 8px rgba(0,0,0,0.5)'
+                : isOpen
                 ? 'inset 0 0 10px #b08d55, 2px 4px 6px rgba(0,0,0,0.4)' 
                 : 'inset -2px -2px 10px #1a100c, 2px 4px 6px rgba(0,0,0,0.5)'
         }}
@@ -44,7 +52,7 @@ const OpeleSeed: React.FC<OpeleSeedProps> = ({ state, onClick, position }) => {
         {/* Texture Overlay */}
         <div className="absolute inset-0 opacity-30 bg-[url('https://www.transparenttextures.com/patterns/wood-pattern.png')]"></div>
 
-        {isOpen ? (
+        {isEmpty ? null : isOpen ? (
           // OPEN STATE (Concave inner part)
           <div className="w-full h-full relative">
               {/* Inner depression shadow */}
@@ -62,7 +70,7 @@ const OpeleSeed: React.FC<OpeleSeedProps> = ({ state, onClick, position }) => {
               <div className="absolute top-1/2 left-1/4 w-1 h-1 bg-black opacity-20 rounded-full"></div>
           </div>
         )}
-      </div>
+      </button>
     </div>
   );
 };

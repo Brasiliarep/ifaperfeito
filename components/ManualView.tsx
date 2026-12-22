@@ -95,7 +95,7 @@ const ManualView = ({ onBack }: { onBack: () => void }) => {
                         <div className="inline-block p-4 rounded-full bg-[#1a1510] mb-4 shadow-xl print:hidden">
                             <BookOpen size={48} className="text-[#D4AF37]" />
                         </div>
-                        <h1 className="text-4xl md:text-6xl font-serif font-bold text-[#1a1510] mb-4 print:text-black">IFÁ OLUWO <span className="text-[#D4AF37] print:text-black">3.0</span></h1>
+                        <h1 className="text-4xl md:text-6xl font-serif font-bold text-[#1a1510] mb-4 print:text-black">IFÁ OLUWO <span className="text-[#D4AF37] print:text-black">4.1.1</span></h1>
                         <p className="text-gray-600 uppercase tracking-[0.3em] text-sm md:text-base font-bold print:text-black">Codex Sacerdotal & Oráculo Supremo</p>
                         <p className="text-[#D4AF37] font-bold text-lg mt-4 uppercase tracking-wide print:text-black">
                             "O guia espiritual de matriz africana mais completo do mundo"
@@ -313,7 +313,7 @@ const ManualView = ({ onBack }: { onBack: () => void }) => {
 
                     <div className="mt-16 pt-8 border-t-2 border-gray-100 text-center">
                         <p className="text-sm font-bold text-[#D4AF37] uppercase tracking-widest mb-2 print:text-black">Ifá Oluwo - Tecnologia a Serviço do Sagrado</p>
-                        <p className="text-xs text-gray-400 print:text-black">Desenvolvido com respeito e axé por Babalawo Ifálore • v3.0.0</p>
+                        <p className="text-xs text-gray-400 print:text-black">Desenvolvido com respeito e axé por Babalawo Ifálore • v4.1.1</p>
                     </div>
 
                 </div>

@@ -3,8 +3,8 @@ import React, { useEffect, useState } from 'react';
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onLogin: (provider: 'google' | 'email', email?: string, password?: string, name?: string) => void;
-  onRegister: (email: string, password: string, name: string) => void;
+  onLogin: (provider: 'google' | 'email', email?: string, password?: string, name?: string) => Promise<void>;
+  onRegister: (email: string, password: string, name: string) => Promise<void>;
 }
 
 const LoginModal: React.FC<LoginModalProps> = ({
@@ -18,14 +18,16 @@ const LoginModal: React.FC<LoginModalProps> = ({
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -43,6 +45,46 @@ const LoginModal: React.FC<LoginModalProps> = ({
     close: 'Fechar (Esc)',
     or: 'ou',
     requiredFields: 'Preencha todos os campos.',
+    genericError: 'Não foi possível entrar. Tente novamente.',
+  };
+
+  const authenticate = async (provider: 'google' | 'email') => {
+    if (loading) return;
+    setError('');
+    setLoading(true);
+    try {
+      if (provider === 'google') {
+        await onLogin('google');
+      } else {
+        await onLogin('email', email, password);
+      }
+    } catch (authError) {
+      setError(authError instanceof Error && authError.message ? authError.message : t.genericError);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !password || (mode === 'register' && !name)) {
+      setError(t.requiredFields);
+      return;
+    }
+    if (loading) return;
+    setError('');
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        await onLogin('email', email, password);
+      } else {
+        await onRegister(email, password, name);
+      }
+    } catch (authError) {
+      setError(authError instanceof Error && authError.message ? authError.message : t.genericError);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -51,7 +93,13 @@ const LoginModal: React.FC<LoginModalProps> = ({
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-ifa-base border-2 border-ifa-border rounded-2xl p-6 md:p-8 max-w-md w-full shadow-2xl text-white relative overflow-y-auto max-h-[90vh]">
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute inset-0 z-0 h-full w-full cursor-default"
+        aria-label={t.close}
+      />
+      <div className="relative z-10 bg-ifa-base border-2 border-ifa-border rounded-2xl p-6 md:p-8 max-w-md w-full shadow-2xl text-white overflow-y-auto max-h-[90vh]">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-ifa-neutral hover:text-white z-10"
@@ -63,23 +111,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
           {mode === 'login' ? t.loginTitle : t.registerTitle}
         </h2>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!email || !password || (mode === 'register' && !name)) {
-              alert(t.requiredFields);
-              return;
-            }
-            setLoading(true);
-            if (mode === 'login') {
-              onLogin('email', email, password);
-            } else {
-              onRegister(email, password, name);
-            }
-            setLoading(false);
-          }}
-          className="space-y-4"
-        >
+        <form onSubmit={submitForm} className="space-y-4">
           {mode === 'register' && (
             <div>
               <label className="block text-xs font-bold text-ifa-neutral uppercase mb-1">
@@ -87,6 +119,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
               </label>
               <input
                 type="text"
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t.nameLabel}
@@ -100,6 +133,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
             </label>
             <input
               type="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.emailLabel}
@@ -112,6 +146,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
             </label>
             <input
               type="password"
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t.passwordLabel}
@@ -127,12 +162,14 @@ const LoginModal: React.FC<LoginModalProps> = ({
           >
             {loading ? 'Aguarde...' : mode === 'login' ? t.emailBtn : t.registerBtn}
           </button>
+          {error && <p role="alert" className="text-sm text-red-300 text-center">{error}</p>}
           <p className="text-xs text-center text-ifa-neutral mt-2">
             {t.or}
           </p>
           <button
             type="button"
-            onClick={() => onLogin('google')}
+            onClick={() => void authenticate('google')}
+            disabled={loading}
             className="w-full py-3 rounded-lg border border-ifa-gold font-bold text-ifa-gold uppercase tracking-widest hover:bg-ifa-gold hover:text-ifa-base transition-all"
           >
             {t.googleBtn}
@@ -151,8 +188,6 @@ const LoginModal: React.FC<LoginModalProps> = ({
           </button>
         </p>
       </div>
-      {/* Fechar clicando fora */}
-      <button onClick={onClose} className="absolute inset-0" />
     </div>
   );
 };

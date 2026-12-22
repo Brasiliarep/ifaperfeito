@@ -60,7 +60,7 @@ import { auth } from './firebaseConfig';
 
 import { getTranslation } from './utils/i18n';
 import { checkDomainLock } from './utils/security';
-import { signInWithGoogle, signInWithEmail, registerWithEmail, signOutUser, onAuthStateChange, setUserRole, clearUserRole, isAdmin, canAccessBabalawoFeatures, canAccessStudentFeatures, AppUser, getErrorMessage } from './services/authService';
+import { signInWithGoogle, signInWithEmail, registerWithEmail, signOutUser, refreshAuthenticatedUser, onAuthStateChange, setUserRole, clearUserRole, isAdmin, canAccessBabalawoFeatures, canAccessStudentFeatures, AppUser, getErrorMessage } from './services/authService';
 import { Feather, Loader2, Users, History, GraduationCap, X, Check, Settings, Globe, Camera, Book, Shuffle, FileText, FlaskConical, BarChart3, Package, Music, Hammer, Leaf, CircleDot, Move, GripHorizontal, Baby, UserCheck, ArrowLeft, Database, Sparkles, Mic, Scale, BookOpen, PenTool, Gamepad2, Stars, ShoppingBag, Crown, Moon, MapPin, Truck, GitBranch, LayoutGrid, Search, Sun, Sunset, CloudMoon, Quote, CalendarDays, Lock, Stethoscope, LogOut, LogIn, UserPlus, CreditCard, RefreshCw } from 'lucide-react';
 
 const INITIAL_OPELE: OpeleState = {
@@ -79,6 +79,11 @@ const PROVERBS = [
 ];
 
 type AppView = 'home' | 'history' | 'register' | 'input' | 'result' | 'print' | 'prayers' | 'manual' | 'oogun' | 'analytics' | 'inventory_hub' | 'sound_hub' | 'study' | 'dream_journal' | 'face_reading' | 'geo_herbs' | 'lineage_tree' | 'igbadu' | 'oracle_hub' | 'ajogun' | 'assentamentos' | 'herb_id' | 'ebo_sim' | 'mandala' | 'amutorunwa' | 'ebori' | 'dictionary' | 'sango_wheel' | 'reverse_odu' | 'esoteric_hub' | 'door_guardian' | 'voice_commander' | 'treatise' | 'story_mode' | 'mojuba' | 'constellation' | 'delivery' | 'agenda' | 'verse_builder' | 'odu_library' | 'login' | 'store';
+const BABALAWO_ONLY_VIEWS: ReadonlySet<AppView> = new Set([
+  'register', 'result', 'print', 'history', 'manual', 'oogun', 'analytics',
+  'inventory_hub', 'lineage_tree', 'voice_commander', 'reverse_odu', 'ebo_sim',
+  'assentamentos', 'ajogun', 'agenda', 'delivery', 'esoteric_hub', 'door_guardian', 'ebori',
+]);
 
 function App() {
   const [isLocked, setIsLocked] = useState(false);
@@ -106,8 +111,10 @@ function App() {
   // Autenticação
   const [user, setUser] = useState<AppUser | null>(null);
   const [authInitialized, setAuthInitialized] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showStore, setShowStore] = useState(false);
+  const [oracleInitialView, setOracleInitialView] = useState<'menu' | 'opele' | 'opon' | 'mandala'>('menu');
 
   const [userProfile, setUserProfile] = useState<UserProfile>({
       uid: 'guest',
@@ -168,6 +175,7 @@ function App() {
   // Inicializar autenticação Firebase
   useEffect(() => {
     const unsubscribe = onAuthStateChange((firebaseUser) => {
+      setAuthError('');
       setUser(firebaseUser);
       if (firebaseUser) {
         // Sincronizar com perfil local
@@ -188,6 +196,17 @@ function App() {
         });
       }
       setAuthInitialized(true);
+    }, (error) => {
+      setUser(null);
+      setUserProfile({
+        uid: 'guest',
+        email: '',
+        plan: 'free',
+        role: 'Visitante',
+        name: 'Visitante',
+      });
+      setAuthError(getErrorMessage(error));
+      setAuthInitialized(true);
     });
     return () => unsubscribe();
   }, []);
@@ -203,6 +222,14 @@ function App() {
   const isBabalawo = user?.role === 'Babalawo';
   const isStudent = user?.role === 'Estudante';
   const canUseBabalawo = canAccessBabalawoFeatures(user);
+
+  const openPayPalCheckout = () => {
+    if (!isAuthenticated) {
+      setShowLoginModal(true);
+      return;
+    }
+    setShowPaywall(true);
+  };
 
   const incrementUsage = () => {
       const newCount = usageCount + 1;
@@ -232,6 +259,16 @@ function App() {
           });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || 'Pagamento não confirmado pelo servidor.');
+          const updatedUser = await refreshAuthenticatedUser();
+          if (!updatedUser) throw new Error('Faça login novamente para atualizar sua assinatura.');
+          setUser(updatedUser);
+          setUserProfile({
+            uid: updatedUser.uid,
+            email: updatedUser.email,
+            plan: updatedUser.plan,
+            role: updatedUser.role,
+            name: updatedUser.name,
+          });
           setShowPaywall(false);
       } catch (error: any) {
           setSubscribeError(error.message || 'Não foi possível confirmar o pagamento.');
@@ -243,23 +280,45 @@ function App() {
   // --- LOGIN / LOGOUT ---
   const handleLogin = async (provider: 'google' | 'email', email?: string, password?: string, name?: string) => {
     try {
+      let authenticatedUser: AppUser;
       if (provider === 'google') {
-        await signInWithGoogle();
+        authenticatedUser = await signInWithGoogle();
       } else if (email && password) {
-        await signInWithEmail(email, password);
+        authenticatedUser = await signInWithEmail(email, password);
+      } else {
+        throw new Error('Informe seu e-mail e sua senha.');
       }
+      setUser(authenticatedUser);
+      setUserProfile({
+        uid: authenticatedUser.uid,
+        email: authenticatedUser.email,
+        plan: authenticatedUser.plan,
+        role: authenticatedUser.role,
+        name: authenticatedUser.name,
+      });
+      setAuthError('');
       setShowLoginModal(false);
-    } catch (e: any) {
-      alert(getErrorMessage(e));
+      if (viewRef.current === 'login') setView('home');
+    } catch (error: unknown) {
+      throw new Error(getErrorMessage(error));
     }
   };
 
   const handleRegister = async (email: string, password: string, name: string) => {
     try {
-      await registerWithEmail(email, password, name);
+      const authenticatedUser = await registerWithEmail(email, password, name);
+      setUser(authenticatedUser);
+      setUserProfile({
+        uid: authenticatedUser.uid,
+        email: authenticatedUser.email,
+        plan: authenticatedUser.plan,
+        role: authenticatedUser.role,
+        name: authenticatedUser.name,
+      });
+      setAuthError('');
       setShowLoginModal(false);
-    } catch (e: any) {
-      alert(getErrorMessage(e));
+    } catch (error: unknown) {
+      throw new Error(getErrorMessage(error));
     }
   };
 
@@ -448,6 +507,11 @@ function App() {
                  <button onClick={() => setIsLangMenuOpen(!isLangMenuOpen)} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded text-xs font-bold">{language}</button>
              </div>
          </div>
+         {authError && (
+           <p role="alert" className="w-full max-w-md mb-4 rounded-lg border border-red-500/40 bg-red-950/40 p-3 text-sm text-red-200">
+             {authError}
+           </p>
+         )}
 
          {/* Calendar Widget */}
          {!homeSearch && <YorubaCalendarWidget onOpenIgbadu={() => setView('igbadu')} />}
@@ -466,7 +530,10 @@ function App() {
             <MenuBtn onClick={startNewSession} label="Atendimento ao Consulente" icon={Users} colorClass="bg-ifa-gold text-black" fullWidth requireRole="Babalawo" />
             <div className="grid grid-cols-2 gap-3">
                 <MenuBtn onClick={handleStudyStart} label="Modo Estudo Individual" icon={GraduationCap} colorClass="bg-ifa-wood" requireRole="Estudante" />
-                <MenuBtn onClick={() => setView('oracle_hub')} label="Oráculos Sagrados" icon={CircleDot} colorClass="bg-yellow-800/90" />
+                <MenuBtn onClick={() => { setOracleInitialView('menu'); setView('oracle_hub'); }} label="Oráculos Sagrados" icon={CircleDot} colorClass="bg-yellow-800/90" />
+                <MenuBtn onClick={() => { setOracleInitialView('opele'); setView('oracle_hub'); }} label="Opele Ifá" icon={GripHorizontal} colorClass="bg-amber-900/90" />
+                <MenuBtn onClick={() => { setOracleInitialView('opon'); setView('oracle_hub'); }} label="Opon Ifá" icon={CircleDot} colorClass="bg-stone-700/90" />
+                <MenuBtn onClick={() => { setOracleInitialView('mandala'); setView('oracle_hub'); }} label="Mandala Odu" icon={Stars} colorClass="bg-purple-900/90" />
             </div>
 
             {/* --- SEÇÃO 2: CONHECIMENTO & ESTUDO --- */}
@@ -506,22 +573,42 @@ function App() {
             <h3 className="text-xs font-bold text-ifa-neutral uppercase tracking-widest mt-6 mb-2 pl-1 border-l-4 border-blue-500">Gestão do Templo</h3>
             <div className="grid grid-cols-2 gap-3">
                 <MenuBtn onClick={() => setView('inventory_hub')} label="Gestão Templo" icon={Package} colorClass="bg-orange-900/80" requireRole="Babalawo" />
-                <MenuBtn onClick={() => setView('agenda')} label="Agenda Litúrgica" icon={CalendarDays} colorClass="bg-blue-800/80" />
-                <MenuBtn onClick={() => setView('lineage_tree')} label="Linhagem (Axé)" icon={GitBranch} colorClass="bg-cyan-900/80" />
-                <MenuBtn onClick={() => setView('analytics')} label="Painel Egrégora" icon={BarChart3} colorClass="bg-gray-800/90" />
+                <MenuBtn onClick={() => setView('agenda')} label="Agenda Litúrgica" icon={CalendarDays} colorClass="bg-blue-800/80" requireRole="Babalawo" />
+                <MenuBtn onClick={() => setView('lineage_tree')} label="Linhagem (Axé)" icon={GitBranch} colorClass="bg-cyan-900/80" requireRole="Babalawo" />
+                <MenuBtn onClick={() => setView('analytics')} label="Painel do Templo" icon={BarChart3} colorClass="bg-gray-800/90" requireRole="Babalawo" />
                 <MenuBtn onClick={() => setView('store')} label="Loja Ifá Oluwo" icon={CreditCard} colorClass="bg-gold-900/90" />
                 <MenuBtn onClick={() => setView('story_mode')} label="Jogos de Ifá (RPG)" icon={Gamepad2} colorClass="bg-yellow-700/80" />
             </div>
 
             {/* FOOTER BUTTON */}
             <div className="mt-6">
-                <MenuBtn onClick={() => setView('manual')} label="Manual do Sacerdote" icon={BookOpen} colorClass="bg-stone-600" fullWidth />
+                <MenuBtn onClick={() => setView('manual')} label="Manual do Sacerdote" icon={BookOpen} colorClass="bg-stone-600" fullWidth requireRole="Babalawo" />
             </div>
          </div>
       </div>
   );
 
   if (isLocked) return <LockScreen onUnlock={() => setIsLocked(false)} />;
+
+  const needsBabalawo = BABALAWO_ONLY_VIEWS.has(view)
+    || (view === 'input' && client?.id !== 'study');
+  if (needsBabalawo && !canUseBabalawo) {
+    return (
+      <div className="min-h-screen bg-ifa-base-dark text-ifa-text flex flex-col items-center justify-center p-6 text-center">
+        <Lock size={36} className="text-ifa-gold mb-4" />
+        <h1 className="text-xl font-serif text-ifa-gold mb-2">Acesso exclusivo para Babalawos aprovados</h1>
+        <p className="text-sm text-ifa-neutral mb-6">Esta área exige uma conta autenticada com o papel sacerdotal aprovado.</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button onClick={() => setView('home')} className="rounded-lg border border-ifa-border px-4 py-2 text-sm">Voltar ao início</button>
+          {!isAuthenticated && (
+            <button onClick={() => { setView('home'); setShowLoginModal(true); }} className="rounded-lg bg-ifa-gold px-4 py-2 text-sm font-bold text-ifa-base">
+              Entrar
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-ifa-base-dark text-ifa-text font-sans relative overflow-x-hidden pt-safe pb-safe">
@@ -531,7 +618,7 @@ function App() {
       {view === 'home' && (<>{renderHome()}<FeedbackFooter /></>)}
       {view === 'manual' && <ManualView onBack={() => setView('home')} />}
       {view === 'login' && <LoginModal isOpen onClose={() => setView('home')} onLogin={handleLogin} onRegister={handleRegister} />}
-      {view === 'store' && <Store onBack={() => setView('home')} onOpenPayPal={() => setShowPaywall(true)} />}
+      {view === 'store' && <Store onBack={() => setView('home')} onOpenPayPal={openPayPalCheckout} />}
 
       <div className="pt-8">
           {view === 'prayers' && <SacredTextLibrary onBack={() => setView('home')} />}
@@ -543,7 +630,7 @@ function App() {
           {view === 'ebori' && <InteractiveEbori onBack={() => setView('home')} />}
           {view === 'herb_id' && <HerbIdentifier onBack={() => setView('home')} />}
           {view === 'dictionary' && <YorubaDictionary onBack={() => setView('home')} />}
-          {view === 'oracle_hub' && <OracleHub onBack={() => setView('home')} />}
+          {view === 'oracle_hub' && <OracleHub key={oracleInitialView} initialOracle={oracleInitialView} onBack={() => { setOracleInitialView('menu'); setView('home'); }} />}
           {view === 'esoteric_hub' && <EsotericHub onBack={() => setView('home')} />}
           {view === 'reverse_odu' && <ReverseOdu onBack={() => setView('home')} />}
           {view === 'door_guardian' && <DoorGuardian onBack={() => setView('home')} />}
@@ -582,7 +669,7 @@ function App() {
 
       {/* Rodapé com versão do deploy - prova de atualização */}
       <footer className="mt-12 pt-6 border-t border-ifa-border text-center text-[10px] text-ifa-neutral">
-        Ifá Oluwo Guia • Versão 4.1.0 • {new Date().toLocaleDateString('pt-BR')}
+        Ifá Oluwo Guia • Versão 4.1.1 • {new Date().toLocaleDateString('pt-BR')}
       </footer>
 
       {showLoginModal && (
@@ -593,7 +680,7 @@ function App() {
           onRegister={handleRegister}
         />
       )}
-      {showStore && <Store onBack={() => { setShowStore(false); setView('home'); }} onOpenPayPal={() => setShowPaywall(true)} />}
+      {showStore && <Store onBack={() => { setShowStore(false); setView('home'); }} onOpenPayPal={openPayPalCheckout} />}
       <SubscriptionModal
         isOpen={showPaywall}
         onClose={() => setShowPaywall(false)}

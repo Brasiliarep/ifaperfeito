@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Crown, CheckCircle2, Star, Shield, Lock, X, Globe, GraduationCap, Sparkles } from 'lucide-react';
 import { PRICING } from '../config/pricing';
+import { PAYPAL_CLIENT_ID, PAYPAL_PLAN_IDS, PAYPAL_SANDBOX_CONFIGURED } from '../config/paypal';
 
 interface Props {
     isOpen: boolean;
@@ -11,15 +12,6 @@ interface Props {
     subscribeError?: string;
     onDismissError?: () => void;
 }
-
-const PLAN_IDS = {
-    estudante_brl: "P-9S304494S91035709NIVTAXQ",
-    mensal_brl:  "P-1PL22728YL341025ANIVTAXY",
-    anual_brl:   "P-3L826926MA095250FNIVTAYA",
-    estudante_usd: "P-7PX300165U894823ENIVTAXY",
-    mensal_usd:  "P-6C735938DC578305RNIVTAYA",
-    anual_usd:   "P-7JE39745J5153271YNIVTAYA",
-};
 
 declare global {
     interface Window { paypal: any; }
@@ -48,10 +40,8 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
     const buttonsRendered = useRef(false);
     const currentCurrency = useRef('');
 
-    const clientId = (import.meta as any).env?.VITE_PAYPAL_CLIENT_ID || '';
-
-    if (typeof window !== 'undefined' && !clientId) {
-        console.warn('[SubscriptionModal] VITE_PAYPAL_CLIENT_ID não definida. Os botões PayPal não serão renderizados.');
+    if (typeof window !== 'undefined' && !PAYPAL_SANDBOX_CONFIGURED) {
+        console.warn('[SubscriptionModal] Configuração sandbox do PayPal incompleta. Os botões não serão renderizados.');
     }
 
 
@@ -67,7 +57,7 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
     }, [isOpen, isBrazil]);
 
     useEffect(() => {
-        if (!isOpen || !clientId || sdkReady) return;
+        if (!isOpen || !PAYPAL_SANDBOX_CONFIGURED || sdkReady) return;
 
         const existingScript = document.querySelector('script[src*="paypal.com/sdk/js"]') as HTMLScriptElement | null;
 
@@ -86,13 +76,13 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
 
         const script = document.createElement('script');
         const currency = isBrazil ? 'BRL' : 'USD';
-        script.src = `https://www.paypal.com/sdk/js?client-id=${clientId}&vault=true&intent=subscription&currency=${currency}&locale=${isBrazil ? 'pt_BR' : 'en_US'}&enable-funding=card`;
+        script.src = `https://www.paypal.com/sdk/js?client-id=${PAYPAL_CLIENT_ID}&vault=true&intent=subscription&currency=${currency}&locale=${isBrazil ? 'pt_BR' : 'en_US'}&enable-funding=card`;
         script.async = true;
         script.crossOrigin = 'anonymous';
         script.onload = () => setSdkReady(true);
         script.onerror = () => console.error('[PayPal] Falha ao carregar o SDK do PayPal');
         document.body.appendChild(script);
-    }, [isOpen, clientId, sdkReady, isBrazil]);
+    }, [isOpen, sdkReady, isBrazil]);
 
     useEffect(() => {
         const currencyKey = isBrazil ? 'brl' : 'usd';
@@ -102,9 +92,9 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
         currentCurrency.current = currencyKey;
 
         const plans = [
-            { key: 'estudante', planId: isBrazil ? PLAN_IDS.estudante_brl : PLAN_IDS.estudante_usd },
-            { key: 'mensal', planId: isBrazil ? PLAN_IDS.mensal_brl : PLAN_IDS.mensal_usd },
-            { key: 'anual', planId: isBrazil ? PLAN_IDS.anual_brl : PLAN_IDS.anual_usd },
+            { key: 'estudante', planId: isBrazil ? PAYPAL_PLAN_IDS.estudante_brl : PAYPAL_PLAN_IDS.estudante_usd },
+            { key: 'mensal', planId: isBrazil ? PAYPAL_PLAN_IDS.mensal_brl : PAYPAL_PLAN_IDS.mensal_usd },
+            { key: 'anual', planId: isBrazil ? PAYPAL_PLAN_IDS.anual_brl : PAYPAL_PLAN_IDS.anual_usd },
         ];
 
         let attempts = 0;
@@ -156,9 +146,6 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
 
     if (!isOpen) return null;
 
-    const estudante_planId = isBrazil ? PLAN_IDS.estudante_brl : PLAN_IDS.estudante_usd;
-    const mensal_planId = isBrazil ? PLAN_IDS.mensal_brl : PLAN_IDS.mensal_usd;
-    const anual_planId  = isBrazil ? PLAN_IDS.anual_brl  : PLAN_IDS.anual_usd;
     const currency    = isBrazil ? 'R$' : '$';
     const estudante_price = isBrazil ? PRICING.estudante.brl : PRICING.estudante.usd;
     const mensal_price = isBrazil ? PRICING.mensal.brl : PRICING.mensal.usd;
@@ -198,6 +185,12 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
                                 : 'Get full access to the Sacred Codex with plans that fit your budget.')}
                     </p>
 
+                    {!PAYPAL_SANDBOX_CONFIGURED && (
+                        <p role="alert" className="max-w-3xl mx-auto mb-6 rounded-lg border border-amber-500/40 bg-amber-950/30 p-3 text-sm text-amber-200">
+                            Checkout sandbox indisponível: a configuração do PayPal não está completa. Nenhuma cobrança será iniciada.
+                        </p>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
 
                         {/* PLANO ESTUDANTE */}
@@ -205,7 +198,7 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
                             <div className="flex items-center gap-2 mb-1">
                                 <GraduationCap size={18} className="text-ifa-gold" />
                                 <h3 className="text-base text-white font-bold uppercase tracking-wider">
-                                    {isBrazil ? 'Estudante' : 'Student'}
+                                    {isBrazil ? PRICING.estudante.name : 'Student'}
                                 </h3>
                             </div>
                             <div className="flex items-baseline gap-1 mb-3">
@@ -245,12 +238,8 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
 
                         {/* PLANO MENSAL */}
                         <div className="bg-gradient-to-b from-[#2a2211] to-black border-2 border-ifa-gold rounded-xl p-4 relative flex flex-col shadow-[0_0_30px_rgba(212,175,55,0.15)] transform md:-translate-y-2">
-                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-ifa-gold text-black text-[10px] font-black uppercase tracking-widest px-3 py-0.5 rounded-full flex items-center gap-1 shadow-lg whitespace-nowrap">
-                                <Star size={10} /> {isBrazil ? 'Promocional' : 'Promotional'}
-                            </div>
-
                             <h3 className="text-base text-ifa-gold font-bold uppercase tracking-wider mb-2 mt-2">
-                                {isBrazil ? 'Plano Mensal' : 'Monthly Plan'}
+                                {isBrazil ? PRICING.mensal.name : 'Monthly Plan'}
                             </h3>
                             <div className="flex items-baseline gap-1 mb-1">
                                 <span className="text-[11px] text-ifa-neutral">{currency}</span>
@@ -289,39 +278,23 @@ const SubscriptionModal: React.FC<Props> = ({ isOpen, onClose, onSubscribe, feat
 
                         {/* PLANO ANUAL */}
                         <div className="bg-gradient-to-b from-[#1a2211] to-black border-2 border-emerald-500/60 rounded-xl p-4 relative flex flex-col shadow-[0_0_40px_rgba(16,185,129,0.15)] group hover:border-emerald-400/80 transition-all">
-                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-500 to-green-600 text-black text-[10px] font-black uppercase tracking-widest px-4 py-1 rounded-full flex items-center gap-1.5 shadow-lg shadow-emerald-500/30 whitespace-nowrap animate-pulse">
-                                <Star size={10} className="fill-black" /> {isBrazil ? 'SUPER DESCONTO' : 'BIG SAVINGS'} <Star size={10} className="fill-black" />
-                            </div>
-
                             <div className="flex items-center gap-2 mb-1 mt-2">
                                 <Crown size={18} className="text-emerald-400" />
                                 <h3 className="text-base text-white font-bold uppercase tracking-wider">
-                                    {isBrazil ? 'VIP Anual' : 'Annual VIP'}
+                                    {isBrazil ? PRICING.anual.name : 'Annual'}
                                 </h3>
                             </div>
 
                             <div className="flex items-baseline gap-2 mb-0.5">
                                 <span className="text-[11px] text-ifa-neutral">{currency}</span>
-                                <span className="text-3xl font-black text-emerald-400 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)]">{anual_price.split(',')[0]}<span className="text-2xl">,{anual_price.split(',')[1]}</span></span>
+                                <span className="text-3xl font-black text-emerald-400 drop-shadow-[0_0_15px_rgba(52,211,153,0.5)]">{anual_price}</span>
                                 <span className="text-[11px] text-ifa-neutral">/{isBrazil ? 'ano' : 'yr'}</span>
                             </div>
 
-                            <div className="flex items-center gap-2 mb-3">
-                                <span className="text-[11px] text-ifa-neutral line-through opacity-50">{isBrazil ? 'R$ 958,80' : '$718,80'}</span>
-                                <span className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-black px-2 py-0.5 rounded-full tracking-wider">40% OFF</span>
-                            </div>
-
-                            <p className="text-emerald-400/80 text-[11px] font-bold tracking-wide mb-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg px-3 py-1.5 text-center">
-                                {isBrazil ? 'Equivale a R$ 47,94/mês' : 'Only $35,94/month!'}
-                            </p>
-
                             <ul className="space-y-1.5 mb-3 flex-1 text-xs">
                                 <li className="flex items-start gap-2 text-white font-medium"><CheckCircle2 size={12} className="text-ifa-gold shrink-0 mt-0.5" /> {isBrazil ? 'Tudo do Plano Mensal' : 'Everything in Monthly'}</li>
-                                <li className="flex items-start gap-2 text-white font-medium"><CheckCircle2 size={12} className="text-ifa-gold shrink-0 mt-0.5" /> {isBrazil ? '40% de desconto' : '40% discount'}</li>
                                 <li className="flex items-start gap-2 text-white font-medium"><CheckCircle2 size={12} className="text-ifa-gold shrink-0 mt-0.5" /> {isBrazil ? 'Suporte prioritário' : 'Priority support'}</li>
                             </ul>
-
-                            <div className="mt-auto text-[9px] text-ifa-gold/70 italic mb-2">{isBrazil ? 'Melhor custo-benefício' : 'Best value'}</div>
 
                             <div id="paypal-button-anual" className="min-h-[36px] w-full"></div>
                         </div>

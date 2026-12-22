@@ -10,8 +10,6 @@ import {
 } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { auth } from '../firebaseConfig';
-import { db } from '../firebaseConfig';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 export type UserRole = 'Visitante' | 'Estudante' | 'Babalawo';
 export type SubscriptionPlan = 'free' | 'student_monthly' | 'pro_monthly' | 'pro_semester' | 'pro_annual';
@@ -39,9 +37,14 @@ const ERROR_MESSAGES: Record<string, string> = {
   'auth/weak-password': 'A senha é muito fraca. Use pelo menos 6 caracteres.',
   'auth/too-many-requests': 'Muitas tentativas falhas. Tente novamente mais tarde.',
   'auth/account-exists-with-different-credential': 'Este e-mail já está cadastrado com outro método de login.',
+  'auth/operation-not-allowed': 'Este método de login não está habilitado. Entre em contato com o suporte.',
+  'auth/unauthorized-domain': 'Este domínio não está autorizado para login. Entre em contato com o suporte.',
   'auth/popup-blocked': 'O navegador bloqueou a janela de login. Permita pop-ups para ifaoluwo.com e tente novamente.',
   'auth/popup-closed-by-user': 'A janela de login foi fechada. Tente novamente.',
+  'auth/cancelled-popup-request': 'A solicitação de login foi cancelada. Tente novamente.',
   'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/invalid-login-credentials': 'E-mail ou senha incorretos.',
+  'auth/invalid-api-key': 'A configuração de autenticação está inválida. Entre em contato com o suporte.',
   'auth/network-request-failed': 'Sem conexão com a internet. Verifique sua rede.',
   'auth/user-disabled': 'Esta conta foi desativada. Entre em contato com o suporte.',
   'auth/requires-recent-login': 'Sua sessão expirou. Faça login novamente.',
@@ -53,7 +56,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export const getErrorMessage = (error: unknown): string => {
   if (error instanceof FirebaseError) {
-    return ERROR_MESSAGES[error.code] || `Erro: ${error.message}`;
+    return ERROR_MESSAGES[error.code] || 'Não foi possível autenticar. Tente novamente.';
   }
   if (error instanceof Error) {
     return error.message;
@@ -82,46 +85,71 @@ export const signOutUser = async (): Promise<void> => {
   await signOut(auth);
 };
 
-export const onAuthStateChange = (callback: (user: AppUser | null) => void) => {
-  return onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
-    if (firebaseUser) {
-      callback(await mapFirebaseUser(firebaseUser));
-    } else {
+export const refreshAuthenticatedUser = async (): Promise<AppUser | null> => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return null;
+  await currentUser.getIdToken(true);
+  return mapFirebaseUser(currentUser);
+};
+
+export const onAuthStateChange = (
+  callback: (user: AppUser | null) => void,
+  onError: (error: unknown) => void,
+) => {
+  return onAuthStateChanged(auth, (firebaseUser: FirebaseUser | null) => {
+    if (!firebaseUser) {
       callback(null);
+      return;
     }
+
+    void mapFirebaseUser(firebaseUser)
+      .then(callback)
+      .catch(onError);
   });
 };
 
 const mapFirebaseUser = async (user: FirebaseUser): Promise<AppUser> => {
-  const profileRef = doc(db, 'users', user.uid);
-  const profileSnap = await getDoc(profileRef);
-
-  let profile = profileSnap.exists() ? profileSnap.data() as Partial<AppUser> : null;
-  if (!profile) {
-    profile = {
-      uid: user.uid,
-      email: user.email || '',
-      name: user.displayName || 'Estudante',
-      role: 'Estudante',
-      plan: 'free',
-    };
-    await setDoc(profileRef, profile);
-  } else {
-    const role = profile.role === 'Babalawo' ? 'Babalawo' : 'Estudante';
-    const plan = profile.plan === 'student_monthly' || profile.plan === 'pro_monthly' || profile.plan === 'pro_semester' || profile.plan === 'pro_annual'
-      ? profile.plan
-      : 'free';
-    profile = { ...profile, uid: user.uid, email: user.email || '', role, plan };
+  const idToken = await user.getIdToken();
+  let response: Response;
+  try {
+    response = await fetch('/api/user-profile', {
+      headers: { Authorization: `Bearer ${idToken}` },
+      cache: 'no-store',
+    });
+  } catch {
+    throw new Error('Sem conexão com o servidor. Verifique sua internet e tente novamente.');
   }
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error('Sua sessão expirou. Entre novamente.');
+    }
+    throw new Error('Não foi possível carregar seu perfil. Tente novamente.');
+  }
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error('Não foi possível validar seu perfil. Tente novamente.');
+  }
+  if (!data || typeof data !== 'object') {
+    throw new Error('Não foi possível validar seu perfil. Tente novamente.');
+  }
+  const profile = data as Record<string, unknown>;
+  const validPlans: SubscriptionPlan[] = ['student_monthly', 'pro_monthly', 'pro_semester', 'pro_annual'];
+  const role: UserRole = profile.role === 'Babalawo' ? 'Babalawo' : 'Estudante';
+  const plan = validPlans.find(validPlan => validPlan === profile.plan) || 'free';
 
   return {
     uid: user.uid,
     email: user.email || '',
-    name: profile.name || user.displayName || user.email || 'Estudante',
-    role: profile.role === 'Babalawo' ? 'Babalawo' : 'Estudante',
-    plan: profile.plan || 'free',
+    name: typeof profile.name === 'string' ? profile.name : user.displayName || user.email || 'Estudante',
+    role,
+    plan,
     photoURL: user.photoURL || undefined,
     emailVerified: user.emailVerified,
+    validUntil: typeof profile.validUntil === 'string' ? profile.validUntil : undefined,
   };
 };
 
