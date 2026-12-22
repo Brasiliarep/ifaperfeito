@@ -79,6 +79,13 @@ const PROVERBS = [
 ];
 
 type AppView = 'home' | 'history' | 'register' | 'input' | 'result' | 'print' | 'prayers' | 'manual' | 'oogun' | 'analytics' | 'inventory_hub' | 'sound_hub' | 'study' | 'dream_journal' | 'face_reading' | 'geo_herbs' | 'lineage_tree' | 'igbadu' | 'oracle_hub' | 'ajogun' | 'assentamentos' | 'herb_id' | 'ebo_sim' | 'mandala' | 'amutorunwa' | 'ebori' | 'dictionary' | 'sango_wheel' | 'reverse_odu' | 'esoteric_hub' | 'door_guardian' | 'voice_commander' | 'treatise' | 'story_mode' | 'mojuba' | 'constellation' | 'delivery' | 'agenda' | 'verse_builder' | 'odu_library' | 'login' | 'store';
+const LANGUAGE_OPTIONS: { value: Language; label: string }[] = [
+  { value: 'pt-BR', label: 'Português (Brasil)' },
+  { value: 'pt-PT', label: 'Português (Portugal)' },
+  { value: 'en', label: 'English' },
+  { value: 'es', label: 'Español' },
+  { value: 'yo', label: 'Yorùbá' },
+];
 const BABALAWO_ONLY_VIEWS: ReadonlySet<AppView> = new Set([
   'register', 'result', 'print', 'history', 'manual', 'oogun', 'analytics',
   'inventory_hub', 'lineage_tree', 'voice_commander', 'reverse_odu', 'ebo_sim',
@@ -492,19 +499,48 @@ function App() {
              </div>
              <div className="flex gap-3">
                  {!isAuthenticated && (
-                   <button onClick={() => setShowLoginModal(true)} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded">
+                   <button onClick={() => setShowLoginModal(true)} aria-label="Entrar ou criar conta" className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded">
                      <LogIn size={20} />
                    </button>
                  )}
                  {isAuthenticated && (
-                   <button onClick={handleLogout} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded">
+                   <button onClick={handleLogout} aria-label="Sair" className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded">
                      <LogOut size={20} />
                    </button>
                  )}
-                 <button onClick={() => setShowSettings(true)} className={`text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded ${!isBabalawo ? 'opacity-50 cursor-not-allowed' : ''}`} title={!isBabalawo ? 'Configurações exclusivas para Babalawo' : 'Configurações'}>
+                 <button onClick={() => setShowSettings(true)} disabled={!isBabalawo} aria-label={!isBabalawo ? 'Configurações exclusivas para Babalawo' : 'Configurações'} className={`text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded ${!isBabalawo ? 'opacity-50 cursor-not-allowed' : ''}`} title={!isBabalawo ? 'Configurações exclusivas para Babalawo' : 'Configurações'}>
                    <Settings size={20} />
                  </button>
-                 <button onClick={() => setIsLangMenuOpen(!isLangMenuOpen)} className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded text-xs font-bold">{language}</button>
+                 <div className="relative">
+                   <button
+                     type="button"
+                     onClick={() => setIsLangMenuOpen(open => !open)}
+                     aria-label={`Selecionar idioma. Atual: ${language}`}
+                     aria-expanded={isLangMenuOpen}
+                     aria-haspopup="true"
+                     className="text-ifa-neutral hover:text-ifa-gold p-2 border border-white/10 rounded text-xs font-bold"
+                   >
+                     {language}
+                   </button>
+                   {isLangMenuOpen && (
+                     <div role="group" aria-label="Idiomas disponíveis" className="absolute right-0 top-full z-50 mt-2 min-w-48 rounded-lg border border-ifa-border bg-ifa-base shadow-xl">
+                       {LANGUAGE_OPTIONS.map(option => (
+                         <button
+                           key={option.value}
+                           type="button"
+                           aria-pressed={language === option.value}
+                           onClick={() => {
+                             setLanguage(option.value);
+                             setIsLangMenuOpen(false);
+                           }}
+                           className="block w-full px-4 py-2 text-left text-sm text-ifa-text hover:bg-ifa-gold/10"
+                         >
+                           {option.label}
+                         </button>
+                       ))}
+                     </div>
+                   )}
+                 </div>
              </div>
          </div>
          {authError && (
@@ -669,7 +705,7 @@ function App() {
 
       {/* Rodapé com versão do deploy - prova de atualização */}
       <footer className="mt-12 pt-6 border-t border-ifa-border text-center text-[10px] text-ifa-neutral">
-        Ifá Oluwo Guia • Versão 4.1.1 • {new Date().toLocaleDateString('pt-BR')}
+        Ifá Oluwo Guia • Versão 4.1.2 • {new Date().toLocaleDateString('pt-BR')}
       </footer>
 
       {showLoginModal && (

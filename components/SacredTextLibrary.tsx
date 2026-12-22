@@ -18,7 +18,6 @@ interface SacredText {
     tags: string[];
 }
 
-// Generate 50+ items (Mocked for code brevity but structure supports full list)
 const BASE_TEXTS: SacredText[] = [
     {
         id: 'oriki_esu',
@@ -76,19 +75,7 @@ const BASE_TEXTS: SacredText[] = [
     }
 ];
 
-// Filling up to 50 items (Simulated)
-const SACRED_TEXTS_DB: SacredText[] = [
-    ...BASE_TEXTS,
-    ...Array.from({ length: 44 }).map((_, i) => ({
-        id: `gen_text_${i}`,
-        type: (i % 3 === 0 ? 'oriki' : i % 3 === 1 ? 'adura' : 'ofo') as TextType,
-        title: `Texto Sagrado ${i + 7} (Arquivo)`,
-        description: 'Texto preservado da tradição oral de Ifá.',
-        yoruba: "Ase O! Ifá gbe wa o. Orunmila a gbe o. Esu a gbe o. \n(Texto completo disponível nos arquivos de áudio)",
-        translation: "Axé! Que Ifá nos apoie. Que Orunmila apoie você. Que Exu apoie você.",
-        tags: ['arquivo', 'tradição']
-    }))
-];
+const SACRED_TEXTS_DB = BASE_TEXTS;
 
 const SacredTextLibrary = ({ onBack }: { onBack: () => void }) => {
     const [activeTab, setActiveTab] = useState<TextType>('oriki');

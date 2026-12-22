@@ -31,7 +31,7 @@ const FeedbackFooter = () => {
     return (
         <div className="fixed bottom-4 left-4 z-50 animate-fade-in w-full max-w-sm">
             <div className="bg-ifa-base border border-ifa-border rounded-xl shadow-2xl p-4 relative">
-                <button onClick={() => setIsOpen(false)} className="absolute top-2 right-2 text-ifa-neutral hover:text-white">
+                <button onClick={() => setIsOpen(false)} aria-label="Fechar contato e sugestões" className="absolute top-2 right-2 text-ifa-neutral hover:text-white">
                     <X size={20} />
                 </button>
 

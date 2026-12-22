@@ -192,6 +192,7 @@ const OduMandala: React.FC<Props> = ({ odu, onBack }) => {
             <div className="w-full max-w-md flex items-center justify-between mb-4 px-4">
                 <button
                     onClick={onBack}
+                    aria-label="Voltar"
                     className="p-2 rounded-full hover:bg-ifa-gold/10 text-ifa-gold"
                 >
                     <ArrowLeft size={20} />
@@ -202,6 +203,7 @@ const OduMandala: React.FC<Props> = ({ odu, onBack }) => {
                 <button
                     onClick={downloadMandala}
                     className="p-2 rounded-full hover:bg-ifa-gold/10 text-ifa-gold"
+                    aria-label="Baixar imagem da mandala"
                     title="Baixar imagem"
                 >
                     <Download size={20} />
@@ -216,7 +218,7 @@ const OduMandala: React.FC<Props> = ({ odu, onBack }) => {
                         onChange={handleOduChange}
                         className="w-full bg-ifa-base-dark border border-ifa-border text-ifa-text rounded-lg p-3 pr-10 appearance-none font-serif text-base"
                     >
-                        {filteredOdu.slice(0, 100).map(o => (
+                        {filteredOdu.map(o => (
                             <option key={o.name} value={o.name} className="bg-ifa-base-dark">
                                 {o.name}
                             </option>

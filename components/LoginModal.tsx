@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -17,6 +17,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -67,8 +68,12 @@ const LoginModal: React.FC<LoginModalProps> = ({
 
   const submitForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password || (mode === 'register' && !name)) {
+    if (!email.trim() || !password || (mode === 'register' && !name.trim())) {
       setError(t.requiredFields);
+      return;
+    }
+    if (!emailInputRef.current?.checkValidity()) {
+      setError('Digite um endereço de e-mail válido.');
       return;
     }
     if (loading) return;
@@ -111,7 +116,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
           {mode === 'login' ? t.loginTitle : t.registerTitle}
         </h2>
 
-        <form onSubmit={submitForm} className="space-y-4">
+        <form onSubmit={submitForm} noValidate className="space-y-4">
           {mode === 'register' && (
             <div>
               <label className="block text-xs font-bold text-ifa-neutral uppercase mb-1">
@@ -134,6 +139,7 @@ const LoginModal: React.FC<LoginModalProps> = ({
             <input
               type="email"
               required
+              ref={emailInputRef}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.emailLabel}

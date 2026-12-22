@@ -74,7 +74,7 @@ const OduSound = ({ odu, onBack }: { odu?: OduInfo, onBack: () => void }) => {
     return (
         <div className="min-h-screen bg-ifa-base-dark text-ifa-text p-8 flex flex-col items-center justify-center relative overflow-hidden">
             <div className="absolute top-0 left-0 w-full p-4 flex justify-between z-10">
-                <button onClick={onBack}><ArrowLeft /></button>
+                <button onClick={onBack} aria-label="Voltar"><ArrowLeft /></button>
             </div>
 
             <div className="text-center z-10">
@@ -87,6 +87,8 @@ const OduSound = ({ odu, onBack }: { odu?: OduInfo, onBack: () => void }) => {
                     
                     <button 
                         onClick={toggleSound}
+                        aria-label={isPlaying ? 'Parar frequência sonora' : 'Iniciar frequência sonora'}
+                        aria-pressed={isPlaying}
                         className="w-24 h-24 bg-ifa-surface rounded-full flex items-center justify-center text-ifa-gold hover:scale-110 transition-transform shadow-2xl z-20"
                     >
                         {isPlaying ? <StopCircle size={48} /> : <Volume2 size={48} />}

@@ -227,6 +227,7 @@ const OponIfaBoard: React.FC<Props> = ({ opele, onToggle }) => {
                     <div className="flex justify-center mb-8 relative">
                         <button 
                             onClick={handleStepAction}
+                            aria-label={`Executar etapa do ritual: ${currentData.title}`}
                             className={`w-36 h-36 rounded-full border-4 flex items-center justify-center transition-all duration-150 ${isAnimating ? 'scale-95 border-ifa-gold bg-ifa-gold/10' : 'bg-black/30 border-ifa-border hover:border-ifa-gold hover:bg-ifa-surface'}`}
                         >
                             <div className={`${isAnimating ? 'animate-bounce' : ''}`}>
@@ -303,6 +304,8 @@ const OponIfaBoard: React.FC<Props> = ({ opele, onToggle }) => {
                             <button
                                 key={`r-${idx}`}
                                 onClick={() => handleToggle('right', idx)}
+                                aria-label={`Otun (direita), marca ${idx + 1}, ${state === 'open' ? 'aberta' : 'fechada'}`}
+                                aria-pressed={state === 'open'}
                                 className="w-14 h-12 md:w-16 md:h-14 flex items-center justify-center hover:scale-110 transition-transform active:scale-95 cursor-pointer"
                             >
                                 <RenderMark state={state} />
@@ -320,6 +323,8 @@ const OponIfaBoard: React.FC<Props> = ({ opele, onToggle }) => {
                             <button
                                 key={`l-${idx}`}
                                 onClick={() => handleToggle('left', idx)}
+                                aria-label={`Osi (esquerda), marca ${idx + 1}, ${state === 'open' ? 'aberta' : 'fechada'}`}
+                                aria-pressed={state === 'open'}
                                 className="w-14 h-12 md:w-16 md:h-14 flex items-center justify-center hover:scale-110 transition-transform active:scale-95 cursor-pointer"
                             >
                                 <RenderMark state={state} />
